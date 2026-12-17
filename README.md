@@ -1,4 +1,4 @@
-# UMBRA — The Moon-Thief
+# UMBRA: 4 Nights, 23 Wardens, One Fox
 
 [![make.fun · best-stealth-game-20261216-1200](https://make.fun/badge/best-stealth-game-20261216-1200.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200?utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200)
 [![rank](https://make.fun/badge/best-stealth-game-20261216-1200/RaishAnwar/umbra-moon-thief/rank.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200)
@@ -6,19 +6,22 @@
 
 Entered on [make.fun](https://make.fun/bounty/best-stealth-game-20261216-1200).
 
-A complete stealth game in three nights, built for the make.fun "best stealth game" bounty.
+A complete stealth game in **4 nights against 23 wardens, 26 lanterns and 3 searchlights**, built for the make.fun "best stealth game" bounty. Every night adds a new way to be seen: patrolling wardens, a rooftop searchlight, splashing floodwater, and an eclipse vault where twin captains cross under crimson lanterns.
 You are a fox with a teal scarf. The wardens keep each Moon Shard under lantern light.
 Take it, and be gone before the light learns your name.
 
-![Night I — Bamboo Hollow](screenshots/2-bamboo-hollow.jpg)
+![Night IV — The Eclipse Vault](screenshots/1-eclipse-vault.jpg)
 
-## The three nights
+## The four nights
 
 1. **Bamboo Hollow** — hedges, a koi pond, tall grass and three patrolling wardens.
 2. **Festival Rooftops** — paper-lantern light everywhere, a sentry on the pagoda roof and a
    rotating searchlight that raises the alarm.
 3. **The Sunken Temple** — flooded halls that splash underfoot, twin sentries, and a captain
    with a wider gaze guarding the altar shard.
+4. **The Eclipse Vault** — eight wardens on one screen: twin captains crossing in opposite
+   rings, two sentries sweeping the shard dais, a searchlight hunting the centre, crimson
+   lanterns everywhere. The finale the first three nights were rehearsals for.
 
 ## How stealth works here
 

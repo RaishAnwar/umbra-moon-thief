@@ -1,6 +1,18 @@
 [
-  { "name": "1-bamboo-hollow.jpg", "query": "?shot=play1" },
-  { "name": "2-festival-rooftops.jpg", "query": "?shot=play2" },
-  { "name": "3-title.jpg", "query": "?shot=title" },
-  { "name": "4-ghost-rating.jpg", "query": "?shot=win" }
+  {
+    "name": "1-eclipse-vault.jpg",
+    "query": "?shot=play4"
+  },
+  {
+    "name": "2-bamboo-hollow.jpg",
+    "query": "?shot=play1"
+  },
+  {
+    "name": "3-title.jpg",
+    "query": "?shot=title"
+  },
+  {
+    "name": "4-ghost-rating.jpg",
+    "query": "?shot=win"
+  }
 ]

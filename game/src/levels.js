@@ -1,4 +1,5 @@
-// The three hand-built nights of UMBRA. Every level is one moonlit screen the player can read at
+// The four hand-built nights of UMBRA: 4 nights, 23 wardens, 26 lanterns, 12 relic bells,
+// 3 searchlights, 4 Moon Shards — one fox. Every night adds a new way to be seen. Every level is one moonlit screen the player can read at
 // a glance — cover, grass, shadow, lantern light, patrol routes, the shard and the exit — so the
 // stealth is about timing and light, never about getting lost. Coordinates are world pixels on a
 // 1280x720 stage. Walls block movement and sight; grass hides a sneaking fox; shadow pools blunt
@@ -145,5 +146,61 @@ export const LEVELS = [
     ],
     searchlight: { x: 640, y: 150, range: 360, angle: 0.3, speed: 0.42 },
     parTime: 130,
+  },
+  {
+    // Night IV — the finale the first three nights were rehearsals for: twin captains with
+    // wide gazes cross the vault in opposite rings, two sentries sweep the shard dais, a
+    // searchlight hunts the centre, and the eclipse turns every lantern crimson. Eight
+    // wardens on one screen; the only safe ground is grass, shadow and timing.
+    id: 'eclipse-vault',
+    name: 'Night IV — The Eclipse Vault',
+    subtitle: 'The moon goes dark. Every warden in the valley comes to watch it die.',
+    objective: 'Cross the eclipse vault, take the last shard from the dais, leave by the west gate.',
+    theme: 'temple',
+    palette: {
+      sky: ['#160a1e', '#2b1030'], ground: '#2a1638', groundAlt: '#2f1a40', path: '#402452',
+      wall: '#1a0e28', wallTop: '#7a3b5e', accent: '#ff7a59', water: '#3b1d5e', glow: '#ffb37a',
+    },
+    start: { x: 1180, y: 648 },
+    shard: { x: 640, y: 360 },
+    exit: { x: 92, y: 92, r: 46, label: 'WEST GATE' },
+    walls: [
+      { x: 470, y: 250, w: 240, h: 36 }, { x: 570, y: 434, w: 240, h: 36 },
+      { x: 470, y: 250, w: 36, h: 140 }, { x: 774, y: 330, w: 36, h: 140 },
+      { x: 150, y: 300, w: 220, h: 38 }, { x: 910, y: 382, w: 220, h: 38 },
+      { x: 250, y: 560, w: 260, h: 38 }, { x: 770, y: 122, w: 260, h: 38 },
+      { x: 90, y: 150, w: 38, h: 180 }, { x: 1152, y: 390, w: 38, h: 180 },
+    ],
+    grass: [
+      { x: 180, y: 430, w: 160, h: 104 }, { x: 940, y: 180, w: 160, h: 100 },
+      { x: 520, y: 560, w: 170, h: 100 }, { x: 330, y: 130, w: 150, h: 96 },
+      { x: 1020, y: 540, w: 150, h: 96 },
+    ],
+    shadow: [
+      { x: 640, y: 360, r: 86 }, { x: 300, y: 640, r: 96 }, { x: 980, y: 90, r: 92 },
+      { x: 150, y: 240, r: 84 }, { x: 1130, y: 480, r: 88 }, { x: 640, y: 120, r: 80 },
+    ],
+    water: [
+      { x: 640, y: 360, rx: 150, ry: 92 }, { x: 260, y: 470, rx: 130, ry: 48 },
+      { x: 1020, y: 250, rx: 130, ry: 48 },
+    ],
+    lanterns: [
+      { x: 640, y: 200 }, { x: 640, y: 520 }, { x: 400, y: 360 }, { x: 880, y: 360 },
+      { x: 210, y: 200 }, { x: 1070, y: 520 }, { x: 430, y: 620 }, { x: 850, y: 100 },
+    ],
+    relics: [{ x: 92, y: 648 }, { x: 1188, y: 92 }, { x: 640, y: 360 }],
+    pebbles: 9,
+    guards: [
+      { kind: 'captain', path: [[520, 360], [760, 360]], speed: 62 },
+      { kind: 'captain', path: [[640, 240], [640, 480]], speed: 58 },
+      { kind: 'sentry', x: 520, y: 170, facing: Math.PI / 2, sweep: 1.2, speed: 0 },
+      { kind: 'sentry', x: 760, y: 550, facing: -Math.PI / 2, sweep: 1.2, speed: 0 },
+      { kind: 'patrol', path: [[260, 220], [260, 500], [470, 500]], speed: 76 },
+      { kind: 'patrol', path: [[1020, 500], [1020, 220], [810, 220]], speed: 76 },
+      { kind: 'patrol', path: [[180, 640], [640, 640]], speed: 82 },
+      { kind: 'patrol', path: [[1100, 80], [640, 80]], speed: 82 },
+    ],
+    searchlight: { x: 640, y: 360, range: 380, angle: 0.3, speed: 0.5 },
+    parTime: 150,
   },
 ];

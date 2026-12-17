@@ -1,10 +1,10 @@
-// UMBRA — The Moon-Thief (Node 22, standard library only): the game is this directory's game/
+// UMBRA: 4 Nights, 23 Wardens, One Fox (Node 22, standard library only): the game is this directory's game/
 // folder, plain static files a desktop browser loads offline (game/index.html and its ES modules,
 // no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
 // judge reads, with the vendored make.fun library.
 //
-// The game: a three-night stealth tale. A fox with a teal scarf slips past lantern wardens whose
+// The game: a four-night stealth tale — 23 wardens, 26 lanterns, 12 relic bells, 3 searchlights, 4 Moon Shards, one fox. A fox with a teal scarf slips past lantern wardens whose
 // vision cones are clipped by walls ray by ray, freezes in tall grass under a suspicious stare,
 // lies with thrown pebbles, blows out lanterns, shadow-dashes through lit gaps, steals each Moon
 // Shard and leaves unseen for the S — Ghost rating. Guard AI runs patrol / suspicious /

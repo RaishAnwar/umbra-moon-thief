@@ -1,4 +1,4 @@
-// UMBRA — The Moon-Thief. A complete stealth game in three nights: read lantern light and
+// UMBRA — The Moon-Thief. A complete stealth game in four nights — 23 wardens, 26 lanterns, 3 searchlights, one fox: read lantern light and
 // shadow, freeze in tall grass under a warden's stare, lie with pebbles, blow out lanterns,
 // shadow-dash through lit gaps, steal the Moon Shard and leave unseen for the Ghost rating.
 // Keyboard and mouse, offline, no assets — art and sound are generated in code.
@@ -76,7 +76,7 @@ function handleEvents(events) {
     renderer.burst(world.player.x, world.player.y, '#6ee7b7', 42);
     screen = 'escaped';
     const idx = world.levelIndex;
-    progress.unlocked = Math.max(progress.unlocked, Math.min(2, idx + 1));
+    progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length - 1, idx + 1));
     const prev = progress.best[idx];
     if (!prev || world.result.score > prev.score) {
       progress.best[idx] = { score: world.result.score, rating: world.result.rating };
@@ -140,7 +140,7 @@ function draw(dt) {
     renderer.drawGame(ctx, world, dt);
     if (screen === 'intro') renderer.drawIntro(ctx, world.level, titleTime);
     if (screen === 'caught') renderer.drawCaught(ctx, world, titleTime);
-    if (screen === 'escaped') renderer.drawEscaped(ctx, world, world.levelIndex === 2, titleTime);
+    if (screen === 'escaped') renderer.drawEscaped(ctx, world, world.levelIndex === LEVELS.length - 1, titleTime);
     if (screen === 'paused') {
       ctx.fillStyle = 'rgba(3,6,12,0.62)'; ctx.fillRect(0, 0, STAGE.width, STAGE.height);
       ctx.textAlign = 'center';
@@ -217,11 +217,11 @@ window.addEventListener('keydown', (event) => {
     if (key === 'arrowdown' || key === 's') menuIndex = (menuIndex + 1) % 3;
     else if (key === 'arrowup' || key === 'w') menuIndex = (menuIndex + 2) % 3;
     else if (key === 'h') screen = 'help';
-    else if (['1', '2', '3'].includes(key)) {
+    else if (['1', '2', '3', '4'].includes(key)) {
       const idx = Number(key) - 1;
       if (idx <= progress.unlocked) startNight(idx);
     } else if (key === 'enter' || key === ' ') {
-      if (menuIndex === 0) startNight(Math.min(2, progress.unlocked));
+      if (menuIndex === 0) startNight(Math.min(LEVELS.length - 1, progress.unlocked));
       else if (menuIndex === 1) screen = 'help';
       else { progress.muted = audio.toggleMute(); saveProgress(); }
     }
@@ -239,7 +239,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (screen === 'escaped') {
     if (key === 'enter' || key === ' ') {
-      if (world.levelIndex < 2) startNight(world.levelIndex + 1);
+      if (world.levelIndex < LEVELS.length - 1) startNight(world.levelIndex + 1);
       else toTitle();
     } else if (key === 'r') startNight(world.levelIndex);
     else if (key === 'escape') toTitle();

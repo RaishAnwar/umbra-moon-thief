@@ -615,8 +615,8 @@ export class Renderer {
   }
 
   drawGrass(ctx, level, t, player) {
-    const bladeColor = level.theme === 'rooftop' ? '#8b7fd4' : '#3fae6a';
-    const bladeDark = level.theme === 'rooftop' ? '#5b4fa3' : '#22663e';
+    const bladeColor = level.id === 'eclipse-vault' ? '#9a5a7a' : level.theme === 'rooftop' ? '#8b7fd4' : '#3fae6a';
+    const bladeDark = level.id === 'eclipse-vault' ? '#5e3350' : level.theme === 'rooftop' ? '#5b4fa3' : '#22663e';
     for (const gRect of level.grass) {
       const rand = seeded(gRect.x * 7 + gRect.y * 13);
       ctx.lineCap = 'round';
@@ -815,12 +815,12 @@ export class Renderer {
     ctx.fillText('THE MOON-THIEF', 118, 256);
     try { ctx.letterSpacing = '0px'; } catch { /* older canvas */ }
     ctx.font = '17.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(226,238,248,0.92)';
-    ctx.fillText('A stealth tale in three nights. Slip past the lantern wardens,', 118, 300);
-    ctx.fillText('steal each Moon Shard, and be gone before the light learns your name.', 118, 326);
+    ctx.fillText('4 nights · 23 wardens · 26 lanterns · 3 searchlights · one fox.', 118, 300);
+    ctx.fillText('Steal each Moon Shard, and be gone before the light learns your name.', 118, 326);
 
     // Menu
     const items = [
-      { label: progress.unlocked > 0 ? `Continue — Night ${['I', 'II', 'III'][Math.min(2, progress.unlocked)]}` : 'Begin Night I', hint: 'ENTER' },
+      { label: progress.unlocked > 0 ? `Continue — Night ${['I', 'II', 'III', 'IV'][Math.min(3, progress.unlocked)]}` : 'Begin Night I', hint: 'ENTER' },
       { label: 'How to stay unseen', hint: 'H' },
       { label: progress.muted ? 'Sound: off' : 'Sound: on', hint: 'M' },
     ];
@@ -843,21 +843,21 @@ export class Renderer {
     });
 
     // Night cards with earned ratings.
-    const names = ['I · Bamboo Hollow', 'II · Festival Rooftops', 'III · Sunken Temple'];
+    const names = ['I · Bamboo Hollow', 'II · Festival Roofs', 'III · Sunken Temple', 'IV · Eclipse Vault'];
     names.forEach((name, i) => {
-      const x = 640 + i * 202, y = 452;
+      const x = 560 + i * 172, y = 452;
       const locked = i > progress.unlocked;
       ctx.fillStyle = locked ? 'rgba(10,16,28,0.55)' : 'rgba(16,34,52,0.78)';
-      roundRect(ctx, x, y, 188, 96, 14); ctx.fill();
+      roundRect(ctx, x, y, 160, 96, 14); ctx.fill();
       ctx.strokeStyle = locked ? 'rgba(100,116,139,0.4)' : 'rgba(127,224,178,0.55)';
-      ctx.lineWidth = 1.6; roundRect(ctx, x, y, 188, 96, 14); ctx.stroke();
+      ctx.lineWidth = 1.6; roundRect(ctx, x, y, 160, 96, 14); ctx.stroke();
       ctx.font = 'bold 15.5px system-ui, sans-serif';
       ctx.fillStyle = locked ? 'rgba(148,163,184,0.7)' : '#f3e9d2';
       ctx.fillText(name, x + 16, y + 30);
       ctx.font = '13px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(203,225,215,0.85)';
       const best = progress.best[i];
-      ctx.fillText(locked ? '🔒 finish the night before' : best ? `Best ${best.score} pts` : `Press ${i + 1} to play`, x + 16, y + 56);
+      ctx.fillText(locked ? '🔒 locked' : best ? `Best ${best.score} pts` : `Press ${i + 1} to play`, x + 16, y + 56);
       if (best) {
         ctx.font = 'bold 15px Georgia, serif'; ctx.fillStyle = '#ffd166';
         ctx.fillText(best.rating.split(' — ')[0] + ' rating', x + 16, y + 80);

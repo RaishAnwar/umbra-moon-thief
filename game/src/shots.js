@@ -1,4 +1,4 @@
-// Screenshot scenes behind ?shot=title|play1|play2|win. Each one puts the real simulation into
+// Screenshot scenes behind ?shot=title|play1|play2|play4|win. Each one puts the real simulation into
 // a composed moment of actual play — the fox frozen in grass under a suspicious warden's stare,
 // the festival searchlight sweeping the roofs, the temple escape scored — then lets the real
 // rules run for a breath so every cone, ring and spark is the game's own.
@@ -11,6 +11,25 @@ function settle(world, seconds, input = {}) {
 }
 
 export function stageShot(name) {
+  if (name === 'play4') {
+    // Night IV, the Eclipse Vault: the fox veiled in the dais shadow while twin captains
+    // cross, both sentries sweep, and the searchlight hunts the centre of the vault.
+    const world = new World(3);
+    world.time = 96.4;
+    world.player.x = 588; world.player.y = 428; world.player.facing = -0.7;
+    world.relics[0].taken = true;
+    world.score = 250;
+    world.guards[0].x = 700; world.guards[0].y = 360; world.guards[0].facing = Math.PI;
+    world.guards[0].detection = 0.46; world.guards[0].mode = 'patrol';
+    world.guards[1].x = 640; world.guards[1].y = 300; world.guards[1].facing = Math.PI / 2;
+    world.guards[4].x = 300; world.guards[4].y = 430; world.guards[4].facing = 0.4;
+    world.guards[5].x = 980; world.guards[5].y = 300; world.guards[5].facing = Math.PI * 0.9;
+    world.throwPebble(820, 470);
+    settle(world, 0.55, { dx: 0, dy: 0, sneak: true });
+    world.player.sneaking = true;
+    world.say('Eight wardens. One eclipse. Freeze — let the light pass over you.', 9);
+    return { screen: 'play', world };
+  }
   if (name === 'play2') {
     const world = new World(1);
     world.time = 74.2;
@@ -28,9 +47,9 @@ export function stageShot(name) {
     return { screen: 'play', world };
   }
   if (name === 'win') {
-    const world = new World(2);
-    world.time = 104.6;
-    world.player.x = 640; world.player.y = 96; world.player.facing = -Math.PI / 2;
+    const world = new World(3);
+    world.time = 132.6;
+    world.player.x = 92; world.player.y = 120; world.player.facing = -Math.PI / 2;
     world.shardTaken = true;
     world.relics.forEach((r) => { r.taken = true; });
     world.score = 1000 + 750;
@@ -40,7 +59,7 @@ export function stageShot(name) {
     if (world.state !== 'escaped') {
       world.state = 'escaped';
       world.result = {
-        time: 104.6, detections: 0, alarms: 1, relics: 3,
+        time: 132.6, detections: 0, alarms: 1, relics: 3,
         timeBonus: 203, ghostBonus: 750, score: 2703, rating: world.rating(),
       };
     }
