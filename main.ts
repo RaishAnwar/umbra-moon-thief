@@ -1,16 +1,20 @@
-// UMBRA: 4 Nights, 23 Wardens, One Fox (Node 22, standard library only): the game is this directory's game/
+// UMBRA: 8 Nights, 57 Wardens, Bell-Masking + Coin Lures, One Fox (Node 22, standard library only): the game is this directory's game/
 // folder, plain static files a desktop browser loads offline (game/index.html and its ES modules,
 // no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
 // judge reads, with the vendored make.fun library.
 //
-// The game: a four-night stealth tale — 23 wardens, 26 lanterns, 12 relic bells, 3 searchlights, 4 Moon Shards, one fox. A fox with a teal scarf slips past lantern wardens whose
-// vision cones are clipped by walls ray by ray, freezes in tall grass under a suspicious stare,
-// lies with thrown pebbles, blows out lanterns, shadow-dashes through lit gaps, steals each Moon
-// Shard and leaves unseen for the S — Ghost rating. Guard AI runs patrol / suspicious /
-// investigate / search / chase states; detection is shaped by lantern light, shadow pools, grass,
-// stance and splashing water; a rotating searchlight raises alarms on the later nights. All art
-// is drawn in code on canvas and all sound is synthesised with WebAudio — no asset files.
+// The game: an eight-night stealth tale — 57 wardens of 4 types (patrol, sentry, wide-gaze
+// captain, scent-hound), 61 lanterns, 24 relic bells, 6 searchlights, 6 bell towers, 8 Moon
+// Shards, one fox. A fox with a teal scarf slips past lantern wardens whose vision cones are
+// clipped by walls ray by ray, freezes in tall grass under a suspicious stare, lies with thrown
+// pebbles, seduces with golden coin lures that pull wardens into long greedy searches, runs
+// masked under tolling bells whose countdown is always on screen, routes around scent-hounds
+// that smell through grass and shadow, blows out lanterns, shadow-dashes through lit gaps,
+// steals each Moon Shard and leaves unseen for the S — Ghost rating. Guard AI runs patrol /
+// suspicious / investigate / search / chase states; detection is shaped by lantern light,
+// shadow pools, grass, stance, splashing water and hound scent; rotating searchlights raise
+// alarms. All art is drawn in code on canvas and all sound is synthesised with WebAudio.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

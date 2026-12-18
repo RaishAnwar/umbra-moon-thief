@@ -75,6 +75,8 @@ export class NightAudio {
   }
 
   pebble() { this.tone(1900, 0.09, 'sine', 0.08, 900); this.noise(0.05, 0.05, 2600); }
+  coin() { this.tone(2093, 0.35, 'sine', 0.1); this.tone(2637, 0.45, 'sine', 0.07, null, 0.07); this.tone(3136, 0.3, 'sine', 0.04, null, 0.15); }
+  bell() { this.tone(392, 2.4, 'sine', 0.13); this.tone(587, 1.8, 'sine', 0.06); this.tone(784, 1.2, 'sine', 0.035); this.tone(392, 2.0, 'sine', 0.09, null, 0.9); }
   relic() { this.tone(1318, 0.5, 'sine', 0.1); this.tone(1760, 0.7, 'sine', 0.07, null, 0.09); }
   shard() { [880, 1108, 1318, 1760].forEach((f, i) => this.tone(f, 1.1, 'sine', 0.1, null, i * 0.11)); }
   suspicious() { this.tone(660, 0.22, 'triangle', 0.07, 880); }

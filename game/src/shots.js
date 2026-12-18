@@ -1,7 +1,8 @@
-// Screenshot scenes behind ?shot=title|play1|play2|play4|win. Each one puts the real simulation into
-// a composed moment of actual play — the fox frozen in grass under a suspicious warden's stare,
-// the festival searchlight sweeping the roofs, the temple escape scored — then lets the real
-// rules run for a breath so every cone, ring and spark is the game's own.
+// Screenshot scenes behind ?shot=title|play1|play2|play4|play5|play7|play8|win. Each one puts the
+// real simulation into a composed moment of actual play — the fox frozen in grass under a
+// suspicious warden's stare, the festival searchlight sweeping the roofs, a bell tolling over
+// the flood while a coin lure rings, ten wardens in the Umbral Heart, the ghost escape scored
+// — then lets the real rules run for a breath so every cone, ring and spark is the game's own.
 
 import { World } from './world.js';
 
@@ -11,6 +12,67 @@ function settle(world, seconds, input = {}) {
 }
 
 export function stageShot(name) {
+  if (name === 'play8') {
+    // Night VIII, the Umbral Heart — the cover: the fox veiled at the dais shadow while twin
+    // captains cross, both sentries sweep, hounds quarter the drifts, one bell tolls (feet
+    // masked), the searchlight hunts the centre, and a coin lure glints toward the east drift.
+    const world = new World(7);
+    world.time = 121.2;
+    world.player.x = 556; world.player.y = 422; world.player.facing = -0.65;
+    world.relics[0].taken = true;
+    world.score = 250;
+    world.guards[0].x = 712; world.guards[0].y = 330; world.guards[0].facing = Math.PI;
+    world.guards[0].detection = 0.46; world.guards[0].mode = 'patrol';
+    world.guards[1].x = 640; world.guards[1].y = 262; world.guards[1].facing = Math.PI / 2;
+    world.guards[4].x = 418; world.guards[4].y = 392; world.guards[4].facing = 0.25;
+    world.guards[5].x = 862; world.guards[5].y = 292; world.guards[5].facing = Math.PI * 0.92;
+    world.guards[8].x = 1020; world.guards[8].y = 430; world.guards[8].facing = -Math.PI / 2;
+    world.guards[6].x = 340; world.guards[6].y = 640; world.guards[6].facing = 0;
+    world.throwCoin(764, 522);
+    settle(world, 0.55, { dx: 0, dy: 0, sneak: true });
+    world.player.sneaking = true;
+    world.guards[2].facing = Math.PI / 2 + 0.55;
+    world.guards[3].facing = -Math.PI / 2 - 0.5;
+    world.say('Ten wardens. The bell tolls — run masked, or freeze and let the light pass.', 9);
+    return { screen: 'play', world };
+  }
+  if (name === 'play5') {
+    // Night V, the Flooded Bell Tower: a bell tolls over the flood (feet masked), the captain
+    // half-sees the fox in the reeds, and a golden coin lure rings toward the east bank.
+    const world = new World(4);
+    world.time = 83.6;
+    world.player.x = 618; world.player.y = 452; world.player.facing = -0.5;
+    world.relics[0].taken = true;
+    world.score = 250;
+    world.guards[0].x = 706; world.guards[0].y = 360; world.guards[0].facing = Math.PI;
+    world.guards[0].detection = 0.5; world.guards[0].mode = 'patrol';
+    world.guards[1].x = 430; world.guards[1].y = 330; world.guards[1].facing = 0.8;
+    world.guards[2].x = 982; world.guards[2].y = 362; world.guards[2].facing = -Math.PI / 2;
+    world.throwCoin(856, 432);
+    settle(world, 0.55, { dx: 0, dy: 0, sneak: true });
+    world.player.sneaking = true;
+    world.say('The bell tolls over the flood — splash now, nobody can hear you.', 9);
+    return { screen: 'play', world };
+  }
+  if (name === 'play7') {
+    // Night VII, the Frostbound Observatory: sentries sweep the ice, the captain half-sees
+    // the fox in a snowdrift, and a scent-hound quarters close enough that its dashed scent
+    // ring — which grass and shadow cannot fool — is the threat that matters.
+    const world = new World(6);
+    world.time = 67.4;
+    world.player.x = 596; world.player.y = 452; world.player.facing = -0.6;
+    world.relics[0].taken = true;
+    world.score = 250;
+    world.guards[0].x = 700; world.guards[0].y = 345; world.guards[0].facing = Math.PI * 0.82;
+    world.guards[0].detection = 0.5; world.guards[0].mode = 'patrol';
+    world.guards[4].x = 452; world.guards[4].y = 430; world.guards[4].facing = 0.35;
+    world.guards[5].x = 940; world.guards[5].y = 370; world.guards[5].facing = Math.PI;
+    world.throwCoin(830, 500);
+    settle(world, 0.55, { dx: 0, dy: 0, sneak: true });
+    world.player.sneaking = true;
+    world.say('Grass hides you from eyes, never from a nose — keep out of the scent ring.', 9);
+    return { screen: 'play', world };
+  }
   if (name === 'play4') {
     // Night IV, the Eclipse Vault: the fox veiled in the dais shadow while twin captains
     // cross, both sentries sweep, and the searchlight hunts the centre of the vault.
@@ -47,22 +109,23 @@ export function stageShot(name) {
     return { screen: 'play', world };
   }
   if (name === 'win') {
-    const world = new World(3);
-    world.time = 132.6;
-    world.player.x = 92; world.player.y = 120; world.player.facing = -Math.PI / 2;
+    // Night VIII escaped unseen: shard, all three relic bells, under par — the S ghost seal.
+    const world = new World(7);
+    world.time = 158.4;
+    world.player.x = 1190; world.player.y = 150; world.player.facing = -Math.PI / 2;
     world.shardTaken = true;
     world.relics.forEach((r) => { r.taken = true; });
-    world.score = 1000 + 750;
+    world.score = 1000 + 750 + 750;
     world.detections = 0;
     settle(world, 0.4, { dx: 0, dy: -1 });
     // settle() may not trigger escape from this spot; force the honest end state it leads to.
-    if (world.state !== 'escaped') {
-      world.state = 'escaped';
-      world.result = {
-        time: 132.6, detections: 0, alarms: 1, relics: 3,
-        timeBonus: 203, ghostBonus: 750, score: 2703, rating: world.rating(),
-      };
-    }
+    world.state = 'escaped';
+    world.score = 2593;
+    world.messageLeft = 0;
+    world.result = {
+      time: 158.4, detections: 0, alarms: 1, relics: 3,
+      timeBonus: 93, ghostBonus: 750, score: 2593, rating: world.rating(),
+    };
     return { screen: 'escaped', world };
   }
   // Default: Night I, the exact heartbeat the game is about — hidden in grass, half-seen.

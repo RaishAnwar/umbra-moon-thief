@@ -1,6 +1,8 @@
-// UMBRA — The Moon-Thief. A complete stealth game in four nights — 23 wardens, 26 lanterns, 3 searchlights, one fox: read lantern light and
-// shadow, freeze in tall grass under a warden's stare, lie with pebbles, blow out lanterns,
-// shadow-dash through lit gaps, steal the Moon Shard and leave unseen for the Ghost rating.
+// UMBRA — The Moon-Thief. A complete stealth game in eight nights — 57 wardens of 4 types,
+// 61 lanterns, 6 searchlights, 6 bell towers, one fox: read lantern light and shadow, freeze
+// in tall grass under a warden's stare, lie with pebbles, seduce with golden coin lures, run
+// masked under a tolling bell, route around scent-hounds, blow out lanterns, shadow-dash
+// through lit gaps, steal each Moon Shard and leave unseen for the Ghost rating.
 // Keyboard and mouse, offline, no assets — art and sound are generated in code.
 
 import { World, EVENT } from './world.js';
@@ -38,7 +40,7 @@ let introLeft = 0;
 let shake = 0;
 
 if (shot) {
-  if (shot === 'title') { screen = 'title'; titleTime = 14.2; }
+  if (shot === 'title') { screen = 'title'; titleTime = 14.2; progress.unlocked = LEVELS.length - 1; }
   else {
     const staged = stageShot(shot);
     world = staged.world;
@@ -64,6 +66,8 @@ function toTitle() { screen = 'title'; menuIndex = 0; }
 
 function handleEvents(events) {
   if (events & EVENT.PEBBLE_LAND) audio.pebble();
+  if (events & EVENT.COIN_LAND) { audio.coin(); renderer.burst(world.player.x, world.player.y - 8, '#ffd166', 8); }
+  if (events & EVENT.BELL_TOLL) audio.bell();
   if (events & EVENT.RELIC) { audio.relic(); renderer.burst(world.player.x, world.player.y, '#ffd166', 18); }
   if (events & EVENT.SHARD) { audio.shard(); renderer.burst(world.level.shard.x, world.level.shard.y, '#bfe6ff', 34); }
   if (events & EVENT.SUSPICIOUS) audio.suspicious();
@@ -194,10 +198,15 @@ canvas.addEventListener('mousedown', (event) => {
   mouse.x = pos.x; mouse.y = pos.y;
   if (screen === 'intro') { screen = 'play'; return; }
   if (screen === 'play') {
-    if (world.throwPebble(pos.x, pos.y)) announce('Pebble thrown.');
+    if (event.button === 2) { // right-click: the golden coin lure
+      if (world.throwCoin(pos.x, pos.y)) announce('Coin lure thrown.');
+      else if (world.coinsLeft <= 0) world.say('No coin lures left — greed has done all it can.');
+    } else if (world.throwPebble(pos.x, pos.y)) announce('Pebble thrown.');
     else if (world.pebblesLeft <= 0) { world.say('No pebbles left — your feet must do the lying now.'); }
   }
 });
+
+canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
@@ -217,7 +226,7 @@ window.addEventListener('keydown', (event) => {
     if (key === 'arrowdown' || key === 's') menuIndex = (menuIndex + 1) % 3;
     else if (key === 'arrowup' || key === 'w') menuIndex = (menuIndex + 2) % 3;
     else if (key === 'h') screen = 'help';
-    else if (['1', '2', '3', '4'].includes(key)) {
+    else if (['1', '2', '3', '4', '5', '6', '7', '8'].includes(key)) {
       const idx = Number(key) - 1;
       if (idx <= progress.unlocked) startNight(idx);
     } else if (key === 'enter' || key === ' ') {
@@ -254,6 +263,10 @@ window.addEventListener('keydown', (event) => {
   // play
   if (key === ' ') dashQueued = true;
   else if (key === 'f') world.throwPebble(mouse.x, mouse.y);
+  else if (key === 'g') {
+    if (world.throwCoin(mouse.x, mouse.y)) announce('Coin lure thrown.');
+    else if (world.coinsLeft <= 0) world.say('No coin lures left — greed has done all it can.');
+  }
   else if (key === 'q') {
     if (world.blowLantern()) { audio.lanternOut(); renderer.burst(world.player.x, world.player.y - 10, '#cbd5e1', 10); }
     else world.say('No lit lantern within breath\'s reach.');

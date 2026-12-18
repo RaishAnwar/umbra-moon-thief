@@ -1,14 +1,17 @@
 // UMBRA simulation: a pure, DOM-free stealth model the renderer draws and the tests drive.
 // The fox is hidden by darkness, grass and stillness, and betrayed by lantern light, splashing
-// water and running feet. Wardens patrol, grow suspicious, investigate noises and pebbles,
-// search where they last saw something, and chase only when their detection truly fills —
-// so every escape feels earned and every capture feels fair.
+// water and running feet. Four warden types — patrol, sentry, wide-gaze captain and
+// scent-hound — patrol, grow suspicious, investigate noises, pebbles and coin lures, search
+// where they last saw something, and chase only when their detection truly fills, so every
+// escape feels earned and every capture feels fair. Bell towers toll on a countdown; while
+// they toll, the fox's feet (even splashing, even running) are masked and go unheard.
 
 import { LEVELS, STAGE } from './levels.js';
 
 export const EVENT = {
   PEBBLE_LAND: 1, RELIC: 2, SHARD: 4, CAUGHT: 8, ESCAPED: 16,
   SUSPICIOUS: 32, ALERT: 64, LANTERN_OUT: 128, DASH: 256, SPLASH: 512,
+  COIN_LAND: 1024, BELL_TOLL: 2048,
 };
 
 const PLAYER = { radius: 15, walk: 168, sneak: 92, run: 248, dashSpeed: 560, dashTime: 0.17, dashCooldown: 2.1 };
@@ -16,6 +19,9 @@ const GUARD_KINDS = {
   patrol: { range: 238, halfAngle: 0.62, chase: 196, fill: 1.0, radius: 16 },
   sentry: { range: 272, halfAngle: 0.52, chase: 0, fill: 1.15, radius: 16 },
   captain: { range: 292, halfAngle: 0.72, chase: 214, fill: 1.45, radius: 18 },
+  // The scent-hound: shorter eyes, faster legs, and a nose — inside scent range it detects
+  // the fox through grass, shadow and darkness alike. Only walls and distance fool it.
+  hound: { range: 196, halfAngle: 0.5, chase: 232, fill: 1.1, radius: 14, scent: 98 },
 };
 
 export function angleLerp(a, b, t) {
@@ -104,6 +110,14 @@ export class World {
     this.shardTaken = false;
     this.pebblesLeft = L.pebbles;
     this.pebble = null; // {x,y,tx,ty,t,dur,sx,sy}
+    this.coinsLeft = L.coins ?? 3; // golden coin lures: louder and longer than a pebble
+    this.coin = null;
+    // Bell towers: each tolls for `window` seconds every `period`, on a visible countdown.
+    // While any bell tolls, footstep and splash noise is masked completely.
+    this.bells = (L.bells || []).map((b) => ({ ...b, tolling: false, cycle: 0, nextIn: 0 }));
+    this.bellMasked = false;
+    this.bellLeft = 0; // seconds of masking left in the current toll
+    this.bellNextIn = null; // seconds until the next toll, for the HUD countdown
     this.detections = 0; // times a warden fully spotted the fox
     this.suspicionPeak = 0;
     this.alarms = 0;
@@ -144,8 +158,13 @@ export class World {
     const d = dist(guard.x, guard.y, p.x, p.y);
     const range = guard.spec.range * (p.sneaking ? 0.82 : 1);
     if (d > range) return 0;
-    if (d > 34 && angleDiff(Math.atan2(p.y - guard.y, p.x - guard.x), guard.facing) > guard.spec.halfAngle) return 0;
     if (lineBlocked(this.level.walls, guard.x, guard.y, p.x, p.y)) return 0;
+    // A hound's nose ignores facing, grass, shadow and darkness — sneak and it still smells
+    // you, just a little slower. Break the wall line or keep your distance.
+    if (guard.spec.scent && d < guard.spec.scent) {
+      return Math.max(0.16, 0.9 * (1 - d / (guard.spec.scent + 18))) * (p.sneaking ? 0.72 : 1);
+    }
+    if (d > 34 && angleDiff(Math.atan2(p.y - guard.y, p.x - guard.x), guard.facing) > guard.spec.halfAngle) return 0;
     // A sneaking fox in tall grass is a rumour, not a shape — unless the warden is on top of it.
     if (p.inGrass && p.sneaking && d > 52) return 0;
     if (p.inGrass && !p.moving && d > 80) return 0;
@@ -159,12 +178,13 @@ export class World {
     return Math.max(0, rate);
   }
 
-  hearNoise(x, y, radius, events) {
+  hearNoise(x, y, radius, events, searchSeconds = 2.6) {
     for (const g of this.guards) {
       if (g.mode === 'chase') continue;
       if (dist(g.x, g.y, x, y) <= radius && !lineBlocked(this.level.walls, g.x, g.y, x, y)) {
         if (g.mode !== 'investigate' || this.time - g.heardAt > 1.2) {
           g.mode = 'investigate'; g.target = { x, y }; g.waitLeft = 0;
+          g.searchSeconds = searchSeconds;
           g.detection = Math.max(g.detection, 0.3);
           events.value |= EVENT.SUSPICIOUS;
         }
@@ -182,6 +202,20 @@ export class World {
     tx = clamp(tx, 20, STAGE.width - 20); ty = clamp(ty, 20, STAGE.height - 20);
     this.pebblesLeft -= 1;
     this.pebble = { sx: p.x, sy: p.y, x: p.x, y: p.y, tx, ty, t: 0, dur: 0.32 + dist(p.x, p.y, tx, ty) / 900 };
+    return true;
+  }
+
+  /** Throw a golden coin lure: wardens hear the ring from far off and search the spot far
+   *  longer than for a pebble's tick — greed holds them. Scarce: a few per night. */
+  throwCoin(tx, ty) {
+    const p = this.player;
+    if (this.coinsLeft <= 0 || this.coin || this.state !== 'playing') return false;
+    const d = dist(p.x, p.y, tx, ty);
+    const maxRange = 430;
+    if (d > maxRange) { tx = p.x + (tx - p.x) / d * maxRange; ty = p.y + (ty - p.y) / d * maxRange; }
+    tx = clamp(tx, 20, STAGE.width - 20); ty = clamp(ty, 20, STAGE.height - 20);
+    this.coinsLeft -= 1;
+    this.coin = { sx: p.x, sy: p.y, x: p.x, y: p.y, tx, ty, t: 0, dur: 0.36 + dist(p.x, p.y, tx, ty) / 850 };
     return true;
   }
 
@@ -241,11 +275,33 @@ export class World {
     p.visibility = (p.inGrass && p.sneaking) || p.light < 0.22 ? 'hidden'
       : p.light < 0.62 ? 'veiled' : 'exposed';
 
-    // Footstep noise: running shouts, walking mutters, sneaking says nothing; water betrays all.
+    // Bell towers: tolling windows mask every footstep and splash. The countdown is always
+    // visible, so the bold run through the flood is a decision, never a gamble.
+    this.bellMasked = false; this.bellLeft = 0; this.bellNextIn = null;
+    for (const bell of this.bells) {
+      bell.cycle = (this.time + bell.phase) % bell.period;
+      const wasTolling = bell.tolling;
+      bell.tolling = bell.cycle < bell.window;
+      bell.nextIn = bell.tolling ? 0 : bell.period - bell.cycle;
+      if (bell.tolling && !wasTolling && this.time > 0.1) {
+        events.value |= EVENT.BELL_TOLL;
+        this.say('🔔 The bell tolls — run now, your feet are masked!', bell.window);
+      }
+      if (bell.tolling) {
+        this.bellMasked = true;
+        this.bellLeft = Math.max(this.bellLeft, bell.window - bell.cycle);
+      } else if (this.bellNextIn === null || bell.nextIn < this.bellNextIn) {
+        this.bellNextIn = bell.nextIn;
+      }
+    }
+
+    // Footstep noise: running shouts, walking mutters, sneaking says nothing; water betrays
+    // all — unless a bell is tolling over it.
     p.noiseRadius = !p.moving ? 0
       : p.sneaking ? (p.inWater ? 46 : 0)
         : p.running ? 138 : 58;
     if (p.inWater && p.moving && !p.sneaking) p.noiseRadius += 52;
+    if (this.bellMasked) p.noiseRadius = 0;
     if (p.noiseRadius > 0) {
       this.hearNoise(p.x, p.y, p.noiseRadius, events);
       if (p.inWater && Math.random() < dt * 3) events.value |= EVENT.SPLASH;
@@ -263,6 +319,21 @@ export class World {
         this.hearNoise(pb.tx, pb.ty, 178, events);
         events.value |= EVENT.PEBBLE_LAND;
         this.pebble = null;
+      }
+    }
+    // ---- coin lure in flight: it rings where it lands, and greed does the rest ----
+    if (this.coin) {
+      const cn = this.coin;
+      cn.t += dt;
+      const k = Math.min(1, cn.t / cn.dur);
+      cn.x = cn.sx + (cn.tx - cn.sx) * k;
+      cn.y = cn.sy + (cn.ty - cn.sy) * k;
+      if (k >= 1) {
+        this.noiseRings.push({ x: cn.tx, y: cn.ty, r: 6, max: 285, alpha: 0.95, gold: true });
+        this.hearNoise(cn.tx, cn.ty, 285, events, 5.4);
+        events.value |= EVENT.COIN_LAND;
+        this.say('The coin rings. Every greedy ear turns…');
+        this.coin = null;
       }
     }
     for (const ring of this.noiseRings) { ring.r += dt * 260; ring.alpha -= dt * 1.5; }
@@ -396,7 +467,11 @@ export class World {
       case 'search': {
         g.waitLeft += dt;
         g.facing += Math.sin(this.time * 1.9 + g.phase) * dt * 1.7;
-        if (g.waitLeft > 2.6) { g.mode = g.path ? 'return' : 'patrol'; g.detection = Math.min(g.detection, 0.25); }
+        if (g.waitLeft > (g.searchSeconds || 2.6)) {
+          g.mode = g.path ? 'return' : 'patrol';
+          g.detection = Math.min(g.detection, 0.25);
+          g.searchSeconds = 2.6;
+        }
         break;
       }
       case 'return': {

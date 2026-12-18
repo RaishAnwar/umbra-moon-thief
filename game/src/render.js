@@ -1,9 +1,11 @@
 // UMBRA renderer: every pixel is drawn in code on a 1280x720 canvas — moonlit ground textures,
 // hedges and roof ridges with real drop shadows, lantern glow that flickers, vision cones clipped
-// by walls ray by ray, tall grass that sways over a hiding fox, fireflies, falling petals, and a
-// HUD that always answers the stealth question: am I hidden, veiled, or exposed?
+// by walls ray by ray, tall grass that sways over a hiding fox, tolling bell towers with their
+// masking rings, scent-hounds quartering the drifts, golden coin lures, fireflies, falling
+// petals, and a HUD that always answers the stealth questions: am I hidden, veiled, or exposed —
+// and how long until the bell tolls and masks my feet?
 
-import { STAGE } from './levels.js';
+import { STAGE, TOTALS } from './levels.js';
 import { angleDiff } from './world.js';
 
 const W = STAGE.width, H = STAGE.height;
@@ -111,6 +113,40 @@ export class Renderer {
       ctx.strokeStyle = 'rgba(255,255,255,0.05)';
       for (let y = 27; y < H; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
     }
+    if (level.theme === 'ember') {
+      // Forge-yard plate seams and glowing slag cracks.
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
+      for (let x = 64; x < W; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 64; y < H; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      const crackRand = seeded(4242);
+      ctx.strokeStyle = 'rgba(255,122,40,0.5)'; ctx.lineWidth = 1.8;
+      for (let i = 0; i < 26; i += 1) {
+        let cx = crackRand() * W, cy = crackRand() * H;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        for (let j = 0; j < 4; j += 1) { cx += (crackRand() - 0.5) * 90; cy += (crackRand() - 0.5) * 50; ctx.lineTo(cx, cy); }
+        ctx.stroke();
+      }
+    }
+    if (level.theme === 'frost') {
+      // Ice sheen: pale diagonal streaks and frost sparkle.
+      ctx.strokeStyle = 'rgba(210,240,255,0.10)'; ctx.lineWidth = 7;
+      for (let i = -6; i < 18; i += 1) { ctx.beginPath(); ctx.moveTo(i * 110, H); ctx.lineTo(i * 110 + 320, 0); ctx.stroke(); }
+      const frostRand = seeded(777);
+      ctx.fillStyle = 'rgba(235,250,255,0.5)';
+      for (let i = 0; i < 320; i += 1) ctx.fillRect(frostRand() * W, frostRand() * H, 2.2, 2.2);
+    }
+    if (level.theme === 'umbra') {
+      // Violet runes ring the heart: faint circles and radial spokes under everything.
+      ctx.strokeStyle = 'rgba(160,110,255,0.16)'; ctx.lineWidth = 2;
+      for (const rr of [120, 210, 310]) { ctx.beginPath(); ctx.arc(W / 2, 330, rr, 0, Math.PI * 2); ctx.stroke(); }
+      for (let i = 0; i < 12; i += 1) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 + Math.cos(a) * 120, 330 + Math.sin(a) * 120);
+        ctx.lineTo(W / 2 + Math.cos(a) * 310, 330 + Math.sin(a) * 310);
+        ctx.stroke();
+      }
+    }
     if (level.theme === 'temple') {
       ctx.strokeStyle = 'rgba(255,209,102,0.10)'; ctx.lineWidth = 2;
       for (let x = 80; x < W; x += 160) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
@@ -149,7 +185,10 @@ export class Renderer {
         gRect.x + gRect.w / 2, gRect.y + gRect.h / 2, 10,
         gRect.x + gRect.w / 2, gRect.y + gRect.h / 2, gRect.w * 0.62,
       );
-      g.addColorStop(0, level.theme === 'rooftop' ? 'rgba(74,58,140,0.85)' : 'rgba(24,84,52,0.9)');
+      const grassBase = { rooftop: 'rgba(74,58,140,0.85)', ember: 'rgba(96,72,58,0.9)',
+        frost: 'rgba(190,225,245,0.75)', flood: 'rgba(20,92,86,0.9)', umbra: 'rgba(74,44,120,0.9)' }[level.theme]
+        || 'rgba(24,84,52,0.9)';
+      g.addColorStop(0, grassBase);
       g.addColorStop(1, 'rgba(10,40,26,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.ellipse(gRect.x + gRect.w / 2, gRect.y + gRect.h / 2, gRect.w * 0.58, gRect.h * 0.62, 0, 0, Math.PI * 2); ctx.fill();
@@ -186,8 +225,33 @@ export class Renderer {
         }
         ctx.strokeStyle = 'rgba(255,209,102,0.75)'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(w.x + 4, w.y + 4); ctx.lineTo(w.x + w.w - 4, w.y + 4); ctx.stroke();
+      } else if (level.theme === 'flood' || level.theme === 'bamboo') {
+        for (let i = 0; i < w.w * w.h / 110; i += 1) {
+          const lx = w.x + 6 + trimRand() * (w.w - 12);
+          const ly = w.y + 4 + trimRand() * (w.h - 8);
+          ctx.fillStyle = trimRand() > 0.5 ? 'rgba(84,210,190,0.8)' : 'rgba(30,120,110,0.9)';
+          ctx.beginPath(); ctx.ellipse(lx, ly, 7 + trimRand() * 7, 4 + trimRand() * 4, trimRand() * 3, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (level.theme === 'ember') {
+        ctx.fillStyle = 'rgba(255,150,60,0.9)';
+        for (let x = w.x + 14; x < w.x + w.w - 8; x += 44) {
+          ctx.beginPath(); ctx.arc(x, w.y + 8, 3.6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(255,110,40,0.65)'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(w.x + 4, w.y + 4); ctx.lineTo(w.x + w.w - 4, w.y + 4); ctx.stroke();
+      } else if (level.theme === 'frost') {
+        // Snow caps along every wall top.
+        ctx.fillStyle = 'rgba(240,250,255,0.92)';
+        for (let x = w.x + 8; x < w.x + w.w - 6; x += 30) {
+          ctx.beginPath(); ctx.ellipse(x, w.y + 6, 15, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(160,220,250,0.85)';
+        for (let x = w.x + 20; x < w.x + w.w - 8; x += 58) {
+          ctx.beginPath(); ctx.moveTo(x, w.y + w.h - 4); ctx.lineTo(x + 5, w.y + w.h + 9); ctx.lineTo(x + 10, w.y + w.h - 4);
+          ctx.closePath(); ctx.fill();
+        }
       } else {
-        ctx.fillStyle = 'rgba(255,209,102,0.85)';
+        ctx.fillStyle = level.theme === 'umbra' ? 'rgba(200,160,255,0.9)' : 'rgba(255,209,102,0.85)';
         for (let x = w.x + 16; x < w.x + w.w - 8; x += 54) {
           ctx.save(); ctx.translate(x, w.y + 9); ctx.rotate(Math.PI / 4);
           ctx.fillRect(-4.5, -4.5, 9, 9); ctx.restore();
@@ -237,6 +301,9 @@ export class Renderer {
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+    // Pale halo ring: the fox must be findable at a glance on any ground.
+    ctx.strokeStyle = 'rgba(255,244,224,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 34, 20, 0, 0, Math.PI * 2); ctx.stroke();
     const bob = p.moving ? Math.sin(p.stepPhase) * 2.2 : Math.sin(t * 2.4) * 0.8;
     const squash = p.sneaking ? 0.78 : 1;
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.facing); ctx.scale(1.22, 1.22 * squash);
@@ -302,6 +369,7 @@ export class Renderer {
   }
 
   drawGuard(ctx, g, t) {
+    if (g.kind === 'hound') { this.drawHound(ctx, g, t); return; }
     const captain = g.kind === 'captain';
     ctx.save(); ctx.translate(g.x, g.y); ctx.scale(1.28, 1.28);
     ctx.fillStyle = 'rgba(0,0,0,0.42)';
@@ -398,6 +466,9 @@ export class Renderer {
     // Exit gate: torii / roof gate / north gate, breathing light when the shard is held.
     this.drawExit(ctx, world, t);
 
+    // Bell towers and their masking rings, under the cones so both threats read at once.
+    for (const bell of world.bells) this.drawBell(ctx, bell, t);
+
     // Relics: small golden bells waiting in risky corners.
     for (const r of world.relics) {
       if (r.taken) continue;
@@ -410,27 +481,6 @@ export class Renderer {
       ctx.fillRect(r.x - 8, r.y + bobY, 16, 4);
       ctx.fillStyle = '#b45309';
       ctx.beginPath(); ctx.arc(r.x, r.y + bobY + 7, 3, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // The Moon Shard itself: a slowly turning crescent of bottled moonlight.
-    if (!world.shardTaken) {
-      const s = level.shard, bobY = Math.sin(t * 2) * 4;
-      const glow = ctx.createRadialGradient(s.x, s.y + bobY, 2, s.x, s.y + bobY, 62);
-      glow.addColorStop(0, 'rgba(205,235,255,0.8)'); glow.addColorStop(1, 'rgba(140,200,255,0)');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(s.x, s.y + bobY, 62, 0, Math.PI * 2); ctx.fill();
-      ctx.save(); ctx.translate(s.x, s.y + bobY); ctx.rotate(Math.sin(t * 0.8) * 0.35);
-      ctx.fillStyle = '#eaf6ff';
-      ctx.beginPath(); ctx.arc(0, 0, 17, Math.PI * 0.32, Math.PI * 1.68); ctx.fill();
-      ctx.fillStyle = 'rgba(38,64,96,0.88)';
-      ctx.beginPath(); ctx.arc(8, -3, 14.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(234,246,255,0.95)'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(0, 0, 17, Math.PI * 0.32, Math.PI * 1.68); ctx.stroke();
-      ctx.fillStyle = '#fff';
-      for (let i = 0; i < 5; i += 1) {
-        const a = t * 1.7 + i * 1.256;
-        ctx.beginPath(); ctx.arc(Math.cos(a) * 26, Math.sin(a) * 20, 1.9, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
     }
 
     // Lantern light pools on the ground, then the posts themselves.
@@ -466,17 +516,38 @@ export class Renderer {
       const grad = ctx.createRadialGradient(g.x, g.y, 8, g.x, g.y, g.spec.range);
       const hot = g.mode === 'chase' ? 1 : g.detection;
       const rC = Math.round(250), gC = Math.round(214 - hot * 130), bC = Math.round(110 - hot * 70);
-      grad.addColorStop(0, `rgba(${rC},${gC},${bC},${0.30 + hot * 0.16})`);
-      grad.addColorStop(0.7, `rgba(${rC},${gC},${bC},${0.15 + hot * 0.1})`);
+      grad.addColorStop(0, `rgba(${rC},${gC},${bC},${0.48 + hot * 0.18})`);
+      grad.addColorStop(0.7, `rgba(${rC},${gC},${bC},${0.30 + hot * 0.12})`);
       grad.addColorStop(1, `rgba(${rC},${gC},${bC},0.015)`);
       ctx.fillStyle = grad; ctx.fill();
-      ctx.strokeStyle = `rgba(${rC},${gC},${bC},${0.4 + hot * 0.35})`;
-      ctx.lineWidth = 1.7; ctx.stroke();
+      ctx.strokeStyle = `rgba(${rC},${gC},${bC},${0.62 + hot * 0.33})`;
+      ctx.lineWidth = 2.6; ctx.stroke();
+    }
+
+    // The Moon Shard itself: a slowly turning crescent of bottled moonlight.
+    if (!world.shardTaken) {
+      const s = level.shard, bobY = Math.sin(t * 2) * 4;
+      const glow = ctx.createRadialGradient(s.x, s.y + bobY, 2, s.x, s.y + bobY, 62);
+      glow.addColorStop(0, 'rgba(205,235,255,0.8)'); glow.addColorStop(1, 'rgba(140,200,255,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(s.x, s.y + bobY, 62, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(s.x, s.y + bobY); ctx.rotate(Math.sin(t * 0.8) * 0.35);
+      ctx.fillStyle = '#eaf6ff';
+      ctx.beginPath(); ctx.arc(0, 0, 17, Math.PI * 0.32, Math.PI * 1.68); ctx.fill();
+      ctx.fillStyle = 'rgba(38,64,96,0.88)';
+      ctx.beginPath(); ctx.arc(8, -3, 14.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(234,246,255,0.95)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, 17, Math.PI * 0.32, Math.PI * 1.68); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      for (let i = 0; i < 5; i += 1) {
+        const a = t * 1.7 + i * 1.256;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * 26, Math.sin(a) * 20, 1.9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
 
     // Noise rings: the sound of your own feet, made visible so stealth stays fair.
     for (const ring of world.noiseRings) {
-      ctx.strokeStyle = `rgba(190,230,255,${Math.max(0, ring.alpha)})`;
+      ctx.strokeStyle = ring.gold ? `rgba(255,209,102,${Math.max(0, ring.alpha)})` : `rgba(190,230,255,${Math.max(0, ring.alpha)})`;
       ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2); ctx.stroke();
     }
@@ -496,6 +567,22 @@ export class Renderer {
       ctx.beginPath(); ctx.ellipse(pb.x, pb.y + 4, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath(); ctx.arc(pb.x, pb.y - height, 4.6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Golden coin lure in flight, spinning and glinting.
+    if (world.coin) {
+      const cn = world.coin, k = Math.min(1, cn.t / cn.dur);
+      const height = Math.sin(k * Math.PI) * 52;
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(cn.x, cn.y + 4, 7, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+      const glint = 0.65 + 0.35 * Math.sin(t * 26);
+      const cg = ctx.createRadialGradient(cn.x, cn.y - height, 1, cn.x, cn.y - height, 20);
+      cg.addColorStop(0, `rgba(255,224,138,${0.85 * glint})`); cg.addColorStop(1, 'rgba(255,190,60,0)');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cn.x, cn.y - height, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.ellipse(cn.x, cn.y - height, 6.4 * Math.abs(Math.cos(t * 14)) + 1.6, 6.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(cn.x, cn.y - height, 6.4 * Math.abs(Math.cos(t * 14)) + 1.6, 6.4, 0, 0, Math.PI * 2); ctx.stroke();
     }
 
     // Lantern posts (drawn over their light pools).
@@ -523,7 +610,9 @@ export class Renderer {
       ctx.fillStyle = `rgba(190,242,160,${0.13 * tw})`;
       ctx.beginPath(); ctx.arc(fx, fy, 6.5, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = level.theme === 'rooftop' ? 'rgba(255,183,213,0.75)' : 'rgba(167,243,208,0.5)';
+    ctx.fillStyle = { rooftop: 'rgba(255,183,213,0.75)', ember: 'rgba(255,160,80,0.8)',
+      frost: 'rgba(240,250,255,0.85)', umbra: 'rgba(200,160,255,0.7)' }[level.theme]
+      || 'rgba(167,243,208,0.5)';
     for (const petal of this.petals) {
       const py = (petal.y + t * petal.fall) % (H + 30) - 15;
       const px = petal.x + Math.sin(t * 0.9 + petal.phase) * petal.sway;
@@ -554,6 +643,127 @@ export class Renderer {
     }
 
     this.drawHud(ctx, world, t);
+  }
+
+  /** The scent-hound: low, long, ears up, nose down — it reads the ground, not the light.
+   *  A faint scent ring shows exactly how close is too close. */
+  drawHound(ctx, g, t) {
+    // Scent ring: the honest boundary of the nose.
+    ctx.save();
+    ctx.strokeStyle = g.detection > 0.3 ? 'rgba(248,113,113,0.4)' : 'rgba(253,224,171,0.20)';
+    ctx.lineWidth = 1.8; ctx.setLineDash([4, 8]); ctx.lineDashOffset = t * 14;
+    ctx.beginPath(); ctx.arc(g.x, g.y, g.spec.scent, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    ctx.save(); ctx.translate(g.x, g.y); ctx.scale(1.3, 1.3); ctx.rotate(g.facing);
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath(); ctx.ellipse(2, 10, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
+    const run = (g.mode === 'patrol' || g.mode === 'chase' || g.mode === 'investigate' || g.mode === 'return')
+      ? Math.sin(g.stepPhase * 1.4) : 0;
+    // Legs
+    ctx.fillStyle = '#4a3220';
+    for (const [lx, ly, ph] of [[11, -7, 0], [11, 7, Math.PI], [-12, -7, Math.PI], [-12, 7, 0]]) {
+      ctx.beginPath(); ctx.ellipse(lx + Math.sin(g.stepPhase * 1.4 + ph) * 5, ly, 5.5, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    void run;
+    // Body: dark brindle with a pale chest
+    const body = ctx.createLinearGradient(0, -10, 0, 10);
+    body.addColorStop(0, '#7a5230'); body.addColorStop(1, '#54371e');
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.ellipse(0, 0, 19, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(240,220,190,0.85)';
+    ctx.beginPath(); ctx.ellipse(10, 0, 8, 6, 0, 0, Math.PI * 2); ctx.fill();
+    // Tail up, wagging with suspicion
+    ctx.strokeStyle = '#54371e'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-17, 0);
+    ctx.quadraticCurveTo(-28, -7 + Math.sin(t * (4 + g.detection * 8) + g.phase) * 4, -33, -2);
+    ctx.stroke();
+    // Head low, nose working; ears pricked; red warden collar with a bell
+    ctx.fillStyle = '#7a5230';
+    ctx.beginPath(); ctx.arc(20, 0, 8.5, 0, Math.PI * 2); ctx.fill();
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#54371e';
+      ctx.beginPath();
+      ctx.moveTo(16, side * 5); ctx.lineTo(12, side * 14); ctx.lineTo(21, side * 8);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#3d2812';
+    ctx.beginPath(); ctx.ellipse(27, 0, 6, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#140b04';
+    ctx.beginPath(); ctx.arc(32, 0, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.arc(21, -3.6, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#b91c3c'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(13, -7); ctx.lineTo(13, 7); ctx.stroke();
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath(); ctx.arc(13, 9.5, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (g.detection > 0.02 || g.mode === 'investigate' || g.mode === 'search') {
+      const y = g.y - 38;
+      ctx.save();
+      ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.arc(g.x, y, 11, Math.PI * 0.85, Math.PI * 2.15); ctx.stroke();
+      const frac = clamp(g.detection, 0, 1);
+      ctx.strokeStyle = frac >= 1 ? '#ef4444' : frac > 0.55 ? '#f97316' : '#facc15';
+      ctx.beginPath(); ctx.arc(g.x, y, 11, Math.PI * 0.85, Math.PI * (0.85 + 1.3 * frac)); ctx.stroke();
+      ctx.font = 'bold 17px Georgia, serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = g.mode === 'chase' ? '#ef4444' : '#fde68a';
+      ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 5;
+      ctx.fillText(g.mode === 'chase' ? '!' : '?', g.x, y - 13);
+      ctx.restore();
+    }
+  }
+
+  /** A bell tower: while it tolls, gold rings roll out and every footstep is masked.
+   *  The countdown arc above it is the stealth player's metronome. */
+  drawBell(ctx, bell, t) {
+    if (bell.tolling) {
+      for (let i = 0; i < 3; i += 1) {
+        const rr = ((bell.cycle * 150 + i * 90) % 270) + 24;
+        ctx.strokeStyle = `rgba(255,209,102,${0.5 * (1 - rr / 300)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(bell.x, bell.y - 18, rr, 0, Math.PI * 2); ctx.stroke();
+      }
+      const glow = ctx.createRadialGradient(bell.x, bell.y - 18, 2, bell.x, bell.y - 18, 90);
+      glow.addColorStop(0, 'rgba(255,209,102,0.5)'); glow.addColorStop(1, 'rgba(255,209,102,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(bell.x, bell.y - 18, 90, 0, Math.PI * 2); ctx.fill();
+    }
+    // Timber frame
+    ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(bell.x - 22, bell.y + 30); ctx.lineTo(bell.x - 14, bell.y - 34); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bell.x + 22, bell.y + 30); ctx.lineTo(bell.x + 14, bell.y - 34); ctx.stroke();
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(bell.x - 28, bell.y - 34); ctx.lineTo(bell.x + 28, bell.y - 34); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath(); ctx.ellipse(bell.x, bell.y + 33, 28, 7, 0, 0, Math.PI * 2); ctx.fill();
+    // The bell itself, swinging while it tolls
+    const swing = bell.tolling ? Math.sin(t * 7) * 0.38 : Math.sin(t * 1.2) * 0.04;
+    ctx.save(); ctx.translate(bell.x, bell.y - 32); ctx.rotate(swing);
+    const bellGrad = ctx.createLinearGradient(-16, 0, 16, 0);
+    bellGrad.addColorStop(0, bell.tolling ? '#b45309' : '#8a6a2f');
+    bellGrad.addColorStop(0.5, bell.tolling ? '#ffd166' : '#c9a44e');
+    bellGrad.addColorStop(1, bell.tolling ? '#b45309' : '#8a6a2f');
+    ctx.fillStyle = bellGrad;
+    ctx.beginPath();
+    ctx.moveTo(-7, 2); ctx.quadraticCurveTo(-16, 16, -17, 30);
+    ctx.lineTo(17, 30); ctx.quadraticCurveTo(16, 16, 7, 2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillRect(-19, 30, 38, 5);
+    ctx.fillStyle = '#7c4a12';
+    ctx.beginPath(); ctx.arc(0, 39, 4.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // Countdown: seconds to the next toll, or masking seconds left
+    ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 6;
+    if (bell.tolling) {
+      ctx.fillStyle = '#ffd166';
+      ctx.fillText(`🔔 TOLLING ${(bell.window - bell.cycle).toFixed(1)}s`, bell.x, bell.y - 48);
+    } else {
+      ctx.fillStyle = 'rgba(226,238,248,0.85)';
+      ctx.fillText(`bell in ${Math.ceil(bell.nextIn)}s`, bell.x, bell.y - 48);
+    }
+    ctx.shadowBlur = 0;
   }
 
   drawLantern(ctx, l, t) {
@@ -607,16 +817,29 @@ export class Renderer {
     roundRect(ctx, e.x - 38, e.y - 26, 76, 8, 4); ctx.fill();
     ctx.fillStyle = '#ffd166';
     ctx.beginPath(); ctx.arc(e.x, e.y - 38, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.font = 'bold 12.5px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = ready ? '#a7f3d0' : 'rgba(203,225,215,0.75)';
-    ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 6;
-    ctx.fillText(ready ? `${e.label} — GO!` : e.label, e.x, e.y + e.r + 20);
-    ctx.shadowBlur = 0;
+    // Label on a dark pill, clamped inside the stage so an edge gate never clips:
+    // the exit must read at a glance, even shrunk on a contact sheet.
+    const exitText = ready ? `EXIT · ${e.label} — GO!` : `EXIT · ${e.label}`;
+    ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'center';
+    const labelW = ctx.measureText(exitText).width + 22;
+    const labelX = Math.max(labelW / 2 + 6, Math.min(W - labelW / 2 - 6, e.x));
+    const labelY = Math.min(H - 14, e.y + e.r + 24);
+    ctx.fillStyle = 'rgba(4,20,16,0.82)';
+    roundRect(ctx, labelX - labelW / 2, labelY - 17, labelW, 24, 12); ctx.fill();
+    ctx.strokeStyle = ready ? '#6ee7b7' : 'rgba(148,197,180,0.65)'; ctx.lineWidth = 1.6;
+    roundRect(ctx, labelX - labelW / 2, labelY - 17, labelW, 24, 12); ctx.stroke();
+    ctx.fillStyle = ready ? '#a7f3d0' : '#d7f0e4';
+    ctx.fillText(exitText, labelX, labelY);
   }
 
   drawGrass(ctx, level, t, player) {
-    const bladeColor = level.id === 'eclipse-vault' ? '#9a5a7a' : level.theme === 'rooftop' ? '#8b7fd4' : '#3fae6a';
-    const bladeDark = level.id === 'eclipse-vault' ? '#5e3350' : level.theme === 'rooftop' ? '#5b4fa3' : '#22663e';
+    const bladePalettes = {
+      rooftop: ['#8b7fd4', '#5b4fa3'], ember: ['#c9a27a', '#8a6a4a'],
+      frost: ['#e8f6ff', '#a8cfe8'], flood: ['#4fd8c4', '#1e7a6e'],
+      umbra: ['#b794f6', '#6b46c1'],
+    };
+    const [bladeColor, bladeDark] = level.id === 'eclipse-vault'
+      ? ['#9a5a7a', '#5e3350'] : (bladePalettes[level.theme] || ['#3fae6a', '#22663e']);
     for (const gRect of level.grass) {
       const rand = seeded(gRect.x * 7 + gRect.y * 13);
       ctx.lineCap = 'round';
@@ -658,9 +881,26 @@ export class Renderer {
     ctx.font = '13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(226,232,240,0.85)';
     const relics = world.relics.filter((r) => r.taken).length;
     ctx.fillText(
-      `${world.shardTaken ? '◆ Shard held' : '◇ Shard waiting'}   ·   🔔 ${relics}/3 relics   ·   ● ${world.pebblesLeft} pebbles`,
+      `${world.shardTaken ? '◆ Shard held' : '◇ Shard waiting'}   ·   🔔 ${relics}/3 relics   ·   ● ${world.pebblesLeft} pebbles   ·   ◎ ${world.coinsLeft} coin lures`,
       W - 22, 50,
     );
+
+    // Bell banner, top-centre: masking seconds left, or the countdown to the next toll.
+    if (world.bells.length) {
+      ctx.save(); ctx.textAlign = 'center';
+      const label = world.bellMasked
+        ? `🔔 BELL TOLL — FEET MASKED ${world.bellLeft.toFixed(1)}s · RUN!`
+        : `🔔 bell tolls in ${Math.ceil(world.bellNextIn ?? 0)}s — feet masked then`;
+      ctx.font = 'bold 15px system-ui, sans-serif';
+      const bw = ctx.measureText(label).width + 40;
+      ctx.fillStyle = world.bellMasked ? 'rgba(120,72,8,0.82)' : 'rgba(4,8,16,0.66)';
+      roundRect(ctx, W / 2 - bw / 2, 64, bw, 34, 17); ctx.fill();
+      ctx.strokeStyle = world.bellMasked ? '#ffd166' : 'rgba(255,209,102,0.45)';
+      ctx.lineWidth = 1.8; roundRect(ctx, W / 2 - bw / 2, 64, bw, 34, 17); ctx.stroke();
+      ctx.fillStyle = world.bellMasked ? '#ffe9b0' : 'rgba(255,233,176,0.88)';
+      ctx.fillText(label, W / 2, 86);
+      ctx.restore();
+    }
 
     // Visibility eye, bottom-left: the one meter a stealth player lives by.
     const vis = p.visibility;
@@ -708,7 +948,7 @@ export class Renderer {
     // Controls whisper, bottom-right.
     ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(203,213,225,0.62)';
-    ctx.fillText('WASD move · SHIFT sneak · SPACE dash · CLICK pebble · Q lantern · R retry', W - 20, H - 18);
+    ctx.fillText('WASD move · SHIFT sneak · SPACE dash · CLICK pebble · G coin lure · Q lantern · R retry', W - 20, H - 18);
     void t;
   }
 
@@ -779,7 +1019,7 @@ export class Renderer {
       }
     }
     // The fox, silhouetted on the ridge, scarf in the wind, looking at the moon.
-    ctx.save(); ctx.translate(800, 588); ctx.scale(2.05, 2.05);
+    ctx.save(); ctx.translate(392, 622); ctx.scale(1.9, 1.9);
     ctx.fillStyle = '#030a14';
     ctx.beginPath(); ctx.ellipse(0, 0, 24, 13, -0.12, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(24, -10, 11, 0, Math.PI * 2); ctx.fill();
@@ -815,12 +1055,12 @@ export class Renderer {
     ctx.fillText('THE MOON-THIEF', 118, 256);
     try { ctx.letterSpacing = '0px'; } catch { /* older canvas */ }
     ctx.font = '17.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(226,238,248,0.92)';
-    ctx.fillText('4 nights · 23 wardens · 26 lanterns · 3 searchlights · one fox.', 118, 300);
-    ctx.fillText('Steal each Moon Shard, and be gone before the light learns your name.', 118, 326);
+    ctx.fillText(`${TOTALS.nights} nights · ${TOTALS.wardens} wardens · ${TOTALS.wardenTypes} warden types · ${TOTALS.lanterns} lanterns · ${TOTALS.searchlights} searchlights · one fox.`, 118, 300);
+    ctx.fillText('Bell-masking, coin lures and scent-hounds. Steal each Moon Shard, and be gone unseen.', 118, 326);
 
     // Menu
     const items = [
-      { label: progress.unlocked > 0 ? `Continue — Night ${['I', 'II', 'III', 'IV'][Math.min(3, progress.unlocked)]}` : 'Begin Night I', hint: 'ENTER' },
+      { label: progress.unlocked > 0 ? `Continue — Night ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(TOTALS.nights - 1, progress.unlocked)]}` : 'Begin Night I', hint: 'ENTER' },
       { label: 'How to stay unseen', hint: 'H' },
       { label: progress.muted ? 'Sound: off' : 'Sound: on', hint: 'M' },
     ];
@@ -842,35 +1082,43 @@ export class Renderer {
       ctx.textAlign = 'right'; ctx.fillText(item.hint, 516, y); ctx.textAlign = 'left';
     });
 
-    // Night cards with earned ratings.
-    const names = ['I · Bamboo Hollow', 'II · Festival Roofs', 'III · Sunken Temple', 'IV · Eclipse Vault'];
-    names.forEach((name, i) => {
-      const x = 560 + i * 172, y = 452;
+    // Night cards with earned ratings: all eight nights, each with its new way to be caught.
+    const names = [
+      ['I · Bamboo Hollow', 'patrols + grass'], ['II · Festival Roofs', 'searchlight'],
+      ['III · Sunken Temple', 'splash + captain'], ['IV · Eclipse Vault', 'twin captains'],
+      ['V · Bell Tower', 'flood + bell-masking'], ['VI · Ember Forge', 'slag + searchlight'],
+      ['VII · Observatory', 'scent-hounds'], ['VIII · Umbral Heart', 'everything at once'],
+    ];
+    names.forEach(([name, tag], i) => {
+      const x = 560 + (i % 4) * 172, y = 372 + Math.floor(i / 4) * 108;
       const locked = i > progress.unlocked;
       ctx.fillStyle = locked ? 'rgba(10,16,28,0.55)' : 'rgba(16,34,52,0.78)';
       roundRect(ctx, x, y, 160, 96, 14); ctx.fill();
       ctx.strokeStyle = locked ? 'rgba(100,116,139,0.4)' : 'rgba(127,224,178,0.55)';
       ctx.lineWidth = 1.6; roundRect(ctx, x, y, 160, 96, 14); ctx.stroke();
-      ctx.font = 'bold 15.5px system-ui, sans-serif';
+      ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.fillStyle = locked ? 'rgba(148,163,184,0.7)' : '#f3e9d2';
-      ctx.fillText(name, x + 16, y + 30);
+      ctx.fillText(name, x + 14, y + 26);
+      ctx.font = 'italic 12px Georgia, serif';
+      ctx.fillStyle = locked ? 'rgba(148,163,184,0.55)' : '#7fe0b2';
+      ctx.fillText(tag, x + 14, y + 46);
       ctx.font = '13px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(203,225,215,0.85)';
       const best = progress.best[i];
-      ctx.fillText(locked ? '🔒 locked' : best ? `Best ${best.score} pts` : `Press ${i + 1} to play`, x + 16, y + 56);
+      ctx.fillText(locked ? '🔒 locked' : best ? `Best ${best.score} pts` : `Press ${i + 1} to play`, x + 14, y + 68);
       if (best) {
-        ctx.font = 'bold 15px Georgia, serif'; ctx.fillStyle = '#ffd166';
-        ctx.fillText(best.rating.split(' — ')[0] + ' rating', x + 16, y + 80);
+        ctx.font = 'bold 14px Georgia, serif'; ctx.fillStyle = '#ffd166';
+        ctx.fillText(best.rating.split(' — ')[0] + ' rating', x + 14, y + 88);
       }
     });
 
     ctx.font = '13.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(203,225,215,0.72)';
-    ctx.fillText('WASD / arrows move · SHIFT sneak · SPACE shadow-dash · mouse + click throws a pebble · Q blows out a lantern', 118, H - 28);
+    ctx.fillText('WASD move · SHIFT sneak · SPACE shadow-dash · click pebble · G coin lure · Q lantern · keys 1-8 pick a night', 118, H - 28);
   }
 
   drawHelp(ctx) {
     ctx.fillStyle = 'rgba(3,6,12,0.78)'; ctx.fillRect(0, 0, W, H);
-    const x = W / 2 - 430, y = 74, w = 860, h = 572;
+    const x = W / 2 - 430, y = 52, w = 860, h = 616;
     ctx.fillStyle = 'rgba(10,22,38,0.96)';
     roundRect(ctx, x, y, w, h, 20); ctx.fill();
     ctx.strokeStyle = 'rgba(127,224,178,0.6)'; ctx.lineWidth = 2;
@@ -881,15 +1129,16 @@ export class Renderer {
     const rows = [
       ['👁  Read the light', 'Lantern pools and the searchlight expose you. Shadow pools, tall grass and stillness hide you. The eye meter (bottom-left) never lies: HIDDEN, VEILED, EXPOSED.'],
       ['🔦  Vision cones are honest', 'Gold is calm, orange is suspicious, red is a chase. Walls truly block sight — break line of sight and a chase becomes a search, then a shrug.'],
-      ['👂  Sound betrays', 'Running is loud, walking mutters, sneaking is silent. Water splashes. The dashed ring around the fox is exactly how far your feet can be heard.'],
-      ['●  Pebbles lie for you', 'Aim with the mouse, click to throw. Wardens investigate the tick of stone on stone — send them looking the wrong way.'],
+      ['👂  Sound betrays — bells forgive', 'Running is loud, water splashes, sneaking is silent. But while a bell tower tolls (countdown on screen), every footstep is masked: run through the flood then.'],
+      ['●  Pebbles lie, coins seduce', 'Click throws a pebble: a small tick, a short search. G throws a golden coin lure: wardens hear it from far off and search the spot twice as long. Coins are scarce.'],
+      ['🐕  Hounds smell you', 'Scent-hounds ignore grass, shadow and darkness inside their dashed scent ring. Only walls and distance fool a nose — route around them, or lure them off with a coin.'],
       ['🕯  Lanterns can sigh out', 'Stand close and press Q. Fourteen seconds of dark, then the flame remembers itself.'],
       ['💨  Shadow-dash', 'SPACE bursts forward. Dash through grass or shadow and detection barely registers — cross a lit gap between heartbeats.'],
       ['◆  The job', 'Take the Moon Shard, pocket the 3 relic bells if you dare, reach the gate. Never spotted + all relics + under par time earns the S — Ghost rating.'],
     ];
     ctx.textAlign = 'left';
     rows.forEach(([head, body], i) => {
-      const ry = y + 104 + i * 64;
+      const ry = y + 100 + i * 60;
       ctx.font = 'bold 17px system-ui, sans-serif'; ctx.fillStyle = '#7fe0b2';
       ctx.fillText(head, x + 44, ry);
       ctx.font = '14.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(226,238,248,0.92)';
