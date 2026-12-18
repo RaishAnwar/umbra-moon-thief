@@ -1,5 +1,5 @@
-// UMBRA — The Moon-Thief. A complete stealth game in eight nights — 57 wardens of 4 types,
-// 61 lanterns, 6 searchlights, 6 bell towers, one fox: read lantern light and shadow, freeze
+// UMBRA — The Moon-Thief. A complete stealth game in twelve nights — 96 wardens of 6 types,
+// 99 lanterns, 8 searchlights, 10 bell towers, 6 tools, 36 contracts, one fox: read lantern light and shadow, freeze
 // in tall grass under a warden's stare, lie with pebbles, seduce with golden coin lures, run
 // masked under a tolling bell, route around scent-hounds, blow out lanterns, shadow-dash
 // through lit gaps, steal each Moon Shard and leave unseen for the Ghost rating.
@@ -250,7 +250,9 @@ window.addEventListener('keydown', (event) => {
     if (key === 'enter' || key === ' ') {
       if (world.levelIndex < LEVELS.length - 1) startNight(world.levelIndex + 1);
       else toTitle();
-    } else if (key === 'r') startNight(world.levelIndex);
+    } else if (key === 'e') { if (world.useSmoke()) announce('Smoke veil used.'); else world.say('No smoke veils left.'); }
+  else if (key === 'c') { if (world.placeDecoy()) announce('Straw decoy placed.'); else world.say('No straw decoys left.'); }
+  else if (key === 'r') startNight(world.levelIndex);
     else if (key === 'escape') toTitle();
     return;
   }

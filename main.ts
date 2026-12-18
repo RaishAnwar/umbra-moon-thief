@@ -1,16 +1,18 @@
-// UMBRA: 8 Nights, 57 Wardens, Bell-Masking + Coin Lures, One Fox (Node 22, standard library only): the game is this directory's game/
+// UMBRA: 12 Nights, 96 Wardens, 6 Warden Types, 6 Tools, One Fox (Node 22, standard library only): the game is this directory's game/
 // folder, plain static files a desktop browser loads offline (game/index.html and its ES modules,
 // no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
 // judge reads, with the vendored make.fun library.
 //
-// The game: an eight-night stealth tale — 57 wardens of 4 types (patrol, sentry, wide-gaze
-// captain, scent-hound), 61 lanterns, 24 relic bells, 6 searchlights, 6 bell towers, 8 Moon
+// The game: a twelve-night stealth tale — 96 wardens of 6 types (patrol, sentry, wide-gaze
+// captain, scent-hound, lantern-keeper, mirror stalker), 99 lanterns, 36 relic bells,
+// 8 searchlights, 10 bell towers, 6 tools, 36 contracts, 12 Moon
 // Shards, one fox. A fox with a teal scarf slips past lantern wardens whose vision cones are
 // clipped by walls ray by ray, freezes in tall grass under a suspicious stare, lies with thrown
 // pebbles, seduces with golden coin lures that pull wardens into long greedy searches, runs
 // masked under tolling bells whose countdown is always on screen, routes around scent-hounds
-// that smell through grass and shadow, blows out lanterns, shadow-dashes through lit gaps,
+// that smell through grass and shadow, blows out lanterns keepers relight, freezes mirror stalkers by freezing,
+// drops smoke veils sight cannot cross, plants straw decoys, shadow-dashes through lit gaps,
 // steals each Moon Shard and leaves unseen for the S — Ghost rating. Guard AI runs patrol /
 // suspicious / investigate / search / chase states; detection is shaped by lantern light,
 // shadow pools, grass, stance, splashing water and hound scent; rotating searchlights raise

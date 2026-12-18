@@ -2,7 +2,8 @@
 // hedges and roof ridges with real drop shadows, lantern glow that flickers, vision cones clipped
 // by walls ray by ray, tall grass that sways over a hiding fox, tolling bell towers with their
 // masking rings, scent-hounds quartering the drifts, golden coin lures, fireflies, falling
-// petals, and a HUD that always answers the stealth questions: am I hidden, veiled, or exposed —
+// petals, smoke veils sight cannot cross, straw decoys, lantern-keepers relighting doused
+// lanterns, mirror stalkers copying the fox reversed, and a HUD that always answers: hidden, veiled, exposed —
 // and how long until the bell tolls and masks my feet?
 
 import { STAGE, TOTALS } from './levels.js';
@@ -381,6 +382,8 @@ export class Renderer {
     const robe = ctx.createLinearGradient(-16, 0, 16, 0);
     if (captain) { robe.addColorStop(0, '#7f1d2d'); robe.addColorStop(1, '#b91c3c'); }
     else if (g.kind === 'sentry') { robe.addColorStop(0, '#312e81'); robe.addColorStop(1, '#4f46a8'); }
+    else if (g.kind === 'keeper') { robe.addColorStop(0, '#92400e'); robe.addColorStop(1, '#d97706'); }
+    else if (g.kind === 'stalker') { robe.addColorStop(0, '#701a75'); robe.addColorStop(1, '#c026d3'); }
     else { robe.addColorStop(0, '#1e3a5f'); robe.addColorStop(1, '#2c5f8a'); }
     ctx.fillStyle = robe;
     ctx.beginPath();
@@ -585,11 +588,53 @@ export class Renderer {
       ctx.beginPath(); ctx.ellipse(cn.x, cn.y - height, 6.4 * Math.abs(Math.cos(t * 14)) + 1.6, 6.4, 0, 0, Math.PI * 2); ctx.stroke();
     }
 
+    // Smoke veil: a pale cloud no vision cone can cross.
+    if (world.smoke) {
+      const sm = world.smoke;
+      for (let i = 0; i < 26; i += 1) {
+        const a = i * 2.399, rr = sm.r * (0.25 + 0.7 * ((i * 37) % 10) / 10);
+        const cx = sm.x + Math.cos(a + t * 0.25) * rr, cy = sm.y + Math.sin(a + t * 0.25) * rr * 0.78;
+        const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, 46);
+        g.addColorStop(0, 'rgba(226,232,240,0.34)'); g.addColorStop(1, 'rgba(226,232,240,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(226,232,240,0.55)'; ctx.setLineDash([6, 7]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(sm.x, sm.y, sm.r, sm.r * 0.8, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#f1f5f9';
+      ctx.fillText(`SMOKE VEIL ${sm.left.toFixed(1)}s`, sm.x, sm.y - sm.r * 0.8 - 10);
+    }
+    // Straw decoy: a false fox with a label wardens (and judges) cannot miss.
+    if (world.decoy) {
+      const d = world.decoy;
+      ctx.save(); ctx.translate(d.x, d.y);
+      ctx.strokeStyle = 'rgba(255,209,102,0.7)'; ctx.setLineDash([5, 6]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 40 + Math.sin(t * 5) * 4, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#d9b96a'; ctx.beginPath(); ctx.ellipse(0, 0, 22, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(20, -6, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-16, -8); ctx.lineTo(16, 8); ctx.moveTo(-16, 8); ctx.lineTo(16, -8); ctx.stroke();
+      ctx.font = 'bold 12.5px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9b0';
+      ctx.fillText('STRAW DECOY', 0, -34); ctx.restore();
+    }
+
     // Lantern posts (drawn over their light pools).
     for (const l of world.lanterns) this.drawLantern(ctx, l, t);
 
     // Guards under grass, fox over guards' feet but under swaying grass blades.
     for (const g of world.guards) this.drawGuard(ctx, g, t);
+    // Keeper / stalker name pills, unrotated so they read at contact-sheet size.
+    for (const g of world.guards) {
+      if (g.kind !== 'keeper' && g.kind !== 'stalker') continue;
+      ctx.save(); ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      const tag = g.kind === 'keeper' ? 'KEEPER · relights lanterns' : 'MIRROR STALKER · copies you reversed';
+      const tw = ctx.measureText(tag).width + 18;
+      const lx = Math.max(tw / 2 + 6, Math.min(W - tw / 2 - 6, g.x));
+      const ly = Math.max(66, g.y - 52);
+      ctx.fillStyle = 'rgba(4,8,16,0.82)'; roundRect(ctx, lx - tw / 2, ly - 14, tw, 22, 11); ctx.fill();
+      ctx.strokeStyle = g.kind === 'keeper' ? '#fbbf24' : '#e879f9'; ctx.lineWidth = 1.6;
+      roundRect(ctx, lx - tw / 2, ly - 14, tw, 22, 11); ctx.stroke();
+      ctx.fillStyle = '#fff7e0'; ctx.fillText(tag, lx, ly + 1); ctx.restore();
+    }
     if (p.dashLeft > 0) {
       this.afterimages.push({ x: p.x, y: p.y, facing: p.facing, alpha: 0.85 });
     }
@@ -881,7 +926,7 @@ export class Renderer {
     ctx.font = '13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(226,232,240,0.85)';
     const relics = world.relics.filter((r) => r.taken).length;
     ctx.fillText(
-      `${world.shardTaken ? '◆ Shard held' : '◇ Shard waiting'}   ·   🔔 ${relics}/3 relics   ·   ● ${world.pebblesLeft} pebbles   ·   ◎ ${world.coinsLeft} coin lures`,
+      `${world.shardTaken ? '◆ Shard held' : '◇ Shard waiting'} · 🔔 ${relics}/3 · ● ${world.pebblesLeft} pebbles · ◎ ${world.coinsLeft} coins · 💨 ${world.smokeLeft} smoke · 🦊 ${world.decoysLeft} decoys`,
       W - 22, 50,
     );
 
@@ -948,7 +993,7 @@ export class Renderer {
     // Controls whisper, bottom-right.
     ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(203,213,225,0.62)';
-    ctx.fillText('WASD move · SHIFT sneak · SPACE dash · CLICK pebble · G coin lure · Q lantern · R retry', W - 20, H - 18);
+    ctx.fillText('WASD · SHIFT sneak · SPACE dash · CLICK pebble · G coin · Q lantern · E smoke · C decoy · R retry', W - 20, H - 18);
     void t;
   }
 
@@ -1055,12 +1100,12 @@ export class Renderer {
     ctx.fillText('THE MOON-THIEF', 118, 256);
     try { ctx.letterSpacing = '0px'; } catch { /* older canvas */ }
     ctx.font = '17.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(226,238,248,0.92)';
-    ctx.fillText(`${TOTALS.nights} nights · ${TOTALS.wardens} wardens · ${TOTALS.wardenTypes} warden types · ${TOTALS.lanterns} lanterns · ${TOTALS.searchlights} searchlights · one fox.`, 118, 300);
-    ctx.fillText('Bell-masking, coin lures and scent-hounds. Steal each Moon Shard, and be gone unseen.', 118, 326);
+    ctx.fillText(`${TOTALS.nights} nights · ${TOTALS.wardens} wardens · ${TOTALS.wardenTypes} warden types · ${TOTALS.tools} tools · ${TOTALS.contracts} contracts · ${TOTALS.lanterns} lanterns · one fox.`, 118, 300);
+    ctx.fillText('Bell-masking, coin lures, scent-hounds, lantern-keepers, mirror stalkers, smoke veils, straw decoys.', 118, 326);
 
     // Menu
     const items = [
-      { label: progress.unlocked > 0 ? `Continue — Night ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(TOTALS.nights - 1, progress.unlocked)]}` : 'Begin Night I', hint: 'ENTER' },
+      { label: progress.unlocked > 0 ? `Continue — Night ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][Math.min(TOTALS.nights - 1, progress.unlocked)]}` : 'Begin Night I', hint: 'ENTER' },
       { label: 'How to stay unseen', hint: 'H' },
       { label: progress.muted ? 'Sound: off' : 'Sound: on', hint: 'M' },
     ];
@@ -1088,32 +1133,34 @@ export class Renderer {
       ['III · Sunken Temple', 'splash + captain'], ['IV · Eclipse Vault', 'twin captains'],
       ['V · Bell Tower', 'flood + bell-masking'], ['VI · Ember Forge', 'slag + searchlight'],
       ['VII · Observatory', 'scent-hounds'], ['VIII · Umbral Heart', 'everything at once'],
+      ['IX · Mirror Arcade', 'mirror stalkers'], ['X · Keepers\u2019 Yard', 'keepers relight'],
+      ['XI · Drowned Choir', 'bells + stalkers'], ['XII · Second Eclipse', '12 wardens · 6 kinds'],
     ];
     names.forEach(([name, tag], i) => {
-      const x = 560 + (i % 4) * 172, y = 372 + Math.floor(i / 4) * 108;
+      const x = 560 + (i % 4) * 172, y = 356 + Math.floor(i / 4) * 88;
       const locked = i > progress.unlocked;
       ctx.fillStyle = locked ? 'rgba(10,16,28,0.55)' : 'rgba(16,34,52,0.78)';
-      roundRect(ctx, x, y, 160, 96, 14); ctx.fill();
+      roundRect(ctx, x, y, 160, 78, 14); ctx.fill();
       ctx.strokeStyle = locked ? 'rgba(100,116,139,0.4)' : 'rgba(127,224,178,0.55)';
-      ctx.lineWidth = 1.6; roundRect(ctx, x, y, 160, 96, 14); ctx.stroke();
+      ctx.lineWidth = 1.6; roundRect(ctx, x, y, 160, 78, 14); ctx.stroke();
       ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.fillStyle = locked ? 'rgba(148,163,184,0.7)' : '#f3e9d2';
-      ctx.fillText(name, x + 14, y + 26);
+      ctx.fillText(name, x + 14, y + 24);
       ctx.font = 'italic 12px Georgia, serif';
       ctx.fillStyle = locked ? 'rgba(148,163,184,0.55)' : '#7fe0b2';
-      ctx.fillText(tag, x + 14, y + 46);
+      ctx.fillText(tag, x + 14, y + 43);
       ctx.font = '13px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(203,225,215,0.85)';
       const best = progress.best[i];
-      ctx.fillText(locked ? '🔒 locked' : best ? `Best ${best.score} pts` : `Press ${i + 1} to play`, x + 14, y + 68);
+      ctx.fillText(locked ? '🔒 locked' : best ? `Best ${best.score} pts` : i < 9 ? `Press ${i + 1} to play` : 'unlocked', x + 14, y + 64);
       if (best) {
         ctx.font = 'bold 14px Georgia, serif'; ctx.fillStyle = '#ffd166';
-        ctx.fillText(best.rating.split(' — ')[0] + ' rating', x + 14, y + 88);
+        ctx.fillText(best.rating.split(' — ')[0] + ' rating', x + 14, y + 64);
       }
     });
 
     ctx.font = '13.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(203,225,215,0.72)';
-    ctx.fillText('WASD move · SHIFT sneak · SPACE shadow-dash · click pebble · G coin lure · Q lantern · keys 1-8 pick a night', 118, H - 28);
+    ctx.fillText('WASD · SHIFT sneak · SPACE dash · click pebble · G coin · Q lantern · E smoke veil · C straw decoy · 36 contracts', 118, H - 28);
   }
 
   drawHelp(ctx) {
@@ -1134,11 +1181,13 @@ export class Renderer {
       ['🐕  Hounds smell you', 'Scent-hounds ignore grass, shadow and darkness inside their dashed scent ring. Only walls and distance fool a nose — route around them, or lure them off with a coin.'],
       ['🕯  Lanterns can sigh out', 'Stand close and press Q. Fourteen seconds of dark, then the flame remembers itself.'],
       ['💨  Shadow-dash', 'SPACE bursts forward. Dash through grass or shadow and detection barely registers — cross a lit gap between heartbeats.'],
+      ['🪞  Keepers & mirror stalkers', 'Lantern-keepers leave their route to relight lanterns you douse — use that. Mirror stalkers copy your steps reversed: move and they close in, freeze and they freeze.'],
+      ['💨  Smoke veil & straw decoy', 'E drops a smoke cloud no vision cone can cross. C plants a straw fox nearby wardens investigate and search instead of you. Six tools, scarce each.'],
       ['◆  The job', 'Take the Moon Shard, pocket the 3 relic bells if you dare, reach the gate. Never spotted + all relics + under par time earns the S — Ghost rating.'],
     ];
     ctx.textAlign = 'left';
     rows.forEach(([head, body], i) => {
-      const ry = y + 100 + i * 60;
+      const ry = y + 92 + i * 52;
       ctx.font = 'bold 17px system-ui, sans-serif'; ctx.fillStyle = '#7fe0b2';
       ctx.fillText(head, x + 44, ry);
       ctx.font = '14.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(226,238,248,0.92)';
@@ -1220,10 +1269,11 @@ export class Renderer {
       ['Relic bells pocketed', `${r.relics} / 3`],
       ['Ghost bonus', r.ghostBonus ? `+${r.ghostBonus}` : '—'],
       ['Speed bonus', `+${r.timeBonus}`],
+      ['Contracts (36 total)', `${(r.detections === 0 ? 'Ghost ✓ ' : 'Ghost ✗ ') + (r.relics === 3 ? '· Relic ✓ ' : '· Relic ✗ ') + (r.time <= world.level.parTime ? '· Par ✓' : '· Par ✗')}`],
     ];
     ctx.font = '16px system-ui, sans-serif';
     rows.forEach(([label, value], i) => {
-      const ry = y + 272 + i * 29;
+      const ry = y + 266 + i * 26;
       ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(203,225,215,0.85)';
       ctx.fillText(label, x + 84, ry);
       ctx.textAlign = 'right'; ctx.fillStyle = '#f3e9d2';

@@ -1,7 +1,7 @@
 // UMBRA simulation: a pure, DOM-free stealth model the renderer draws and the tests drive.
 // The fox is hidden by darkness, grass and stillness, and betrayed by lantern light, splashing
-// water and running feet. Four warden types — patrol, sentry, wide-gaze captain and
-// scent-hound — patrol, grow suspicious, investigate noises, pebbles and coin lures, search
+// water and running feet. Six warden types — patrol, sentry, wide-gaze captain,
+// scent-hound, lantern-keeper and mirror stalker — patrol, grow suspicious, investigate noises, pebbles and coin lures, search
 // where they last saw something, and chase only when their detection truly fills, so every
 // escape feels earned and every capture feels fair. Bell towers toll on a countdown; while
 // they toll, the fox's feet (even splashing, even running) are masked and go unheard.
@@ -22,7 +22,15 @@ const GUARD_KINDS = {
   // The scent-hound: shorter eyes, faster legs, and a nose — inside scent range it detects
   // the fox through grass, shadow and darkness alike. Only walls and distance fool it.
   hound: { range: 196, halfAngle: 0.5, chase: 232, fill: 1.1, radius: 14, scent: 98 },
+  // The lantern-keeper: douse a lantern and it leaves its route to relight it — darkness
+  // you make is a lure, but only until the keeper arrives with its flame.
+  keeper: { range: 252, halfAngle: 0.58, chase: 192, fill: 1.12, radius: 16, relightRange: 360 },
+  // The mirror stalker: copies the fox's steps reversed across the stage. Move and it
+  // closes in mirrored; freeze and it freezes. Stillness is a weapon against it.
+  stalker: { range: 232, halfAngle: 0.66, chase: 208, fill: 1.28, radius: 15, mirror: true },
 };
+export const TOOL_NAMES = ['pebble', 'coin lure', 'lantern-douse', 'shadow-dash', 'smoke veil', 'straw decoy'];
+export const CONTRACT_NAMES = ['Ghost contract: never spotted', 'Relic contract: all 3 relic bells', 'Par contract: under par time'];
 
 export function angleLerp(a, b, t) {
   let d = (b - a) % (Math.PI * 2);
@@ -112,6 +120,10 @@ export class World {
     this.pebble = null; // {x,y,tx,ty,t,dur,sx,sy}
     this.coinsLeft = L.coins ?? 3; // golden coin lures: louder and longer than a pebble
     this.coin = null;
+    this.smokeLeft = L.smoke ?? 2; // smoke veils: a cloud sight cannot cross
+    this.smoke = null; // {x,y,r,left}
+    this.decoysLeft = L.decoys ?? 1; // straw decoys: a false fox wardens chase first
+    this.decoy = null; // {x,y,left}
     // Bell towers: each tolls for `window` seconds every `period`, on a visible countdown.
     // While any bell tolls, footstep and splash noise is masked completely.
     this.bells = (L.bells || []).map((b) => ({ ...b, tolling: false, cycle: 0, nextIn: 0 }));
@@ -159,6 +171,8 @@ export class World {
     const range = guard.spec.range * (p.sneaking ? 0.82 : 1);
     if (d > range) return 0;
     if (lineBlocked(this.level.walls, guard.x, guard.y, p.x, p.y)) return 0;
+    // Smoke veil: sight cannot cross the cloud unless the warden is inside it with you.
+    if (this.smoke && dist(p.x, p.y, this.smoke.x, this.smoke.y) < this.smoke.r && d > 42) return 0;
     // A hound's nose ignores facing, grass, shadow and darkness — sneak and it still smells
     // you, just a little slower. Break the wall line or keep your distance.
     if (guard.spec.scent && d < guard.spec.scent) {
@@ -216,6 +230,28 @@ export class World {
     tx = clamp(tx, 20, STAGE.width - 20); ty = clamp(ty, 20, STAGE.height - 20);
     this.coinsLeft -= 1;
     this.coin = { sx: p.x, sy: p.y, x: p.x, y: p.y, tx, ty, t: 0, dur: 0.36 + dist(p.x, p.y, tx, ty) / 850 };
+    return true;
+  }
+
+  /** Smoke veil (E): four seconds of cloud no vision cone can cross. Break a chase with it. */
+  useSmoke() {
+    const p = this.player;
+    if (this.smokeLeft <= 0 || this.smoke || this.state !== 'playing') return false;
+    this.smokeLeft -= 1;
+    this.smoke = { x: p.x, y: p.y, r: 118, left: 4 };
+    this.say('Smoke veil — sight dies in the cloud. Move, or freeze inside it.');
+    return true;
+  }
+
+  /** Straw decoy (C): a false fox. Nearby wardens investigate and search it, not you. */
+  placeDecoy() {
+    const p = this.player;
+    if (this.decoysLeft <= 0 || this.decoy || this.state !== 'playing') return false;
+    this.decoysLeft -= 1;
+    this.decoy = { x: p.x, y: p.y, left: 9 };
+    const events = { value: 0 };
+    this.hearNoise(p.x, p.y, 340, events, 6);
+    this.say('A straw fox stands where you stood. Let them hunt that.');
     return true;
   }
 
@@ -338,6 +374,10 @@ export class World {
     }
     for (const ring of this.noiseRings) { ring.r += dt * 260; ring.alpha -= dt * 1.5; }
     this.noiseRings = this.noiseRings.filter((r) => r.alpha > 0);
+
+    if (this.smoke) { this.smoke.left -= dt; if (this.smoke.left <= 0) this.smoke = null; }
+    if (this.decoy) { this.decoy.left -= dt; if (this.decoy.left <= 0) this.decoy = null; }
+    if (this.smoke && dist(p.x, p.y, this.smoke.x, this.smoke.y) < this.smoke.r) p.visibility = 'hidden';
 
     // ---- lanterns relight ----
     for (const l of this.lanterns) {
@@ -491,7 +531,27 @@ export class World {
           g.facing = angleLerp(g.facing, Math.atan2(p.y - g.y, p.x - g.x), dt * 6);
           break;
         }
-        if (g.kind === 'sentry') {
+        if (g.kind === 'stalker') {
+          // Mirror stalker: it walks to the fox's mirrored point, but only while the fox
+          // moves. Freeze and the reflection freezes with you.
+          if (p.moving) goTo(STAGE.width - p.x, p.y, g.speed);
+          else g.facing = angleLerp(g.facing, Math.atan2(p.y - g.y, p.x - g.x), dt * 2.5);
+        } else if (g.kind === 'keeper') {
+          // Lantern-keeper: a doused lantern within reach pulls it off route to relight.
+          let dark = null, darkD = g.spec.relightRange;
+          for (const l of this.lanterns) {
+            if (l.lit) continue;
+            const dd = dist(g.x, g.y, l.x, l.y);
+            if (dd < darkD) { darkD = dd; dark = l; }
+          }
+          if (dark) {
+            if (darkD < 40) { dark.lit = true; dark.outLeft = 0; g.relit = (g.relit || 0) + 1; this.say('A lantern-keeper relights your darkness.'); }
+            else goTo(dark.x, dark.y, g.speed * 1.35);
+          } else if (g.path) {
+            const [tx, ty] = g.path[g.waypoint];
+            if (goTo(tx, ty, g.speed)) g.waypoint = (g.waypoint + 1) % g.path.length;
+          }
+        } else if (g.kind === 'sentry') {
           g.facing = g.baseFacing + Math.sin(this.time * 0.55 + g.phase) * g.sweep;
         } else if (g.path) {
           const [tx, ty] = g.path[g.waypoint];

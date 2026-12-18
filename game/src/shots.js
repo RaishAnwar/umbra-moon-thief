@@ -1,4 +1,5 @@
-// Screenshot scenes behind ?shot=title|play1|play2|play4|play5|play7|play8|win. Each one puts the
+// Screenshot scenes behind ?shot=title|play9|play12|win: Night XII cover (12 wardens, 6 kinds,
+// bell-masking, smoke veil, straw decoy), Night IX mirror-stalker chase with a red cone, title, ghost rating. Each one puts the
 // real simulation into a composed moment of actual play — the fox frozen in grass under a
 // suspicious warden's stare, the festival searchlight sweeping the roofs, a bell tolling over
 // the flood while a coin lure rings, ten wardens in the Umbral Heart, the ghost escape scored
@@ -12,6 +13,51 @@ function settle(world, seconds, input = {}) {
 }
 
 export function stageShot(name) {
+
+  if (name === 'play12') {
+    // Night XII, the Second Eclipse — the cover: twelve wardens of six kinds, a bell tolling
+    // (feet masked), smoke veil and straw decoy spent, keeper and mirror stalker labelled.
+    const world = new World(11);
+    world.time = 121.2;
+    world.player.x = 548; world.player.y = 438; world.player.facing = -0.65;
+    world.relics[0].taken = true; world.score = 250;
+    world.guards[0].x = 712; world.guards[0].y = 330; world.guards[0].facing = Math.PI;
+    world.guards[0].detection = 0.46; world.guards[0].mode = 'patrol';
+    world.guards[1].x = 640; world.guards[1].y = 262; world.guards[1].facing = Math.PI / 2;
+    world.guards[4].x = 392; world.guards[4].y = 296; world.guards[4].facing = 0.25;
+    world.guards[5].x = 880; world.guards[5].y = 292; world.guards[5].facing = Math.PI * 0.92;
+    world.guards[6].x = 330; world.guards[6].y = 618; world.guards[6].facing = 0;
+    world.guards[7].x = 826; world.guards[7].y = 196; world.guards[7].facing = Math.PI;
+    world.guards[9].x = 248; world.guards[9].y = 196; world.guards[9].facing = 0.4;
+    world.guards[8].x = 1010; world.guards[8].y = 520; world.guards[8].facing = Math.PI * 0.85;
+    world.smoke = { x: 430, y: 548, r: 96, left: 3.2 }; world.smokeLeft = 3;
+    world.decoy = { x: 838, y: 578, left: 7 }; world.decoysLeft = 2;
+    world.throwCoin(764, 430);
+    settle(world, 0.55, { dx: 0, dy: 0, sneak: true });
+    world.player.sneaking = true;
+    world.guards[2].facing = Math.PI / 2 + 0.55;
+    world.guards[3].facing = -Math.PI / 2 - 0.5;
+    world.say('Twelve wardens, six kinds. Bell tolls — run masked; smoke and decoy cover the rest.', 9);
+    return { screen: 'play', world };
+  }
+  if (name === 'play9') {
+    // Night IX, the Mirror Arcade — a chase: red cone, alarm, the fox breaking for smoke
+    // while a mirror stalker copies its steps reversed and a keeper relights a lantern.
+    const world = new World(8);
+    world.time = 74.6;
+    world.player.x = 742; world.player.y = 360; world.player.facing = Math.PI;
+    world.relics[0].taken = true; world.score = 250; world.detections = 1; world.alarms = 1;
+    world.guards[6].x = 918; world.guards[6].y = 360; world.guards[6].facing = Math.PI;
+    world.guards[6].detection = 1; world.guards[6].mode = 'chase'; world.guards[6].loseLeft = 2.6;
+    world.guards[0].x = 1040; world.guards[0].y = 210; world.guards[0].facing = Math.PI * 0.9;
+    world.guards[2].x = 470; world.guards[2].y = 300; world.guards[2].facing = -0.6;
+    world.lanterns[0].lit = false; world.lanterns[0].outLeft = 9;
+    world.smoke = { x: 612, y: 360, r: 104, left: 3.6 }; world.smokeLeft = 2;
+    settle(world, 0.3, { dx: -1, dy: 0, run: true });
+    world.guards[6].mode = 'chase'; world.guards[6].detection = 1; world.guards[6].facing = Math.PI;
+    world.say('SPOTTED — red cone chase! Break line of sight in the smoke veil.', 9);
+    return { screen: 'play', world };
+  }
   if (name === 'play8') {
     // Night VIII, the Umbral Heart — the cover: the fox veiled at the dais shadow while twin
     // captains cross, both sentries sweep, hounds quarter the drifts, one bell tolls (feet
@@ -109,9 +155,9 @@ export function stageShot(name) {
     return { screen: 'play', world };
   }
   if (name === 'win') {
-    // Night VIII escaped unseen: shard, all three relic bells, under par — the S ghost seal.
-    const world = new World(7);
-    world.time = 158.4;
+    // Night XII escaped unseen: shard, all three relic bells, under par — the S ghost seal, 36 contracts.
+    const world = new World(11);
+    world.time = 178.4;
     world.player.x = 1190; world.player.y = 150; world.player.facing = -Math.PI / 2;
     world.shardTaken = true;
     world.relics.forEach((r) => { r.taken = true; });
@@ -123,7 +169,7 @@ export function stageShot(name) {
     world.score = 2593;
     world.messageLeft = 0;
     world.result = {
-      time: 158.4, detections: 0, alarms: 1, relics: 3,
+      time: 178.4, detections: 0, alarms: 1, relics: 3,
       timeBonus: 93, ghostBonus: 750, score: 2593, rating: world.rating(),
     };
     return { screen: 'escaped', world };
