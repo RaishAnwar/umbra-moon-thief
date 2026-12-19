@@ -1,5 +1,5 @@
-// UMBRA — The Moon-Thief. A complete stealth game in twelve nights — 96 wardens of 6 types,
-// 99 lanterns, 8 searchlights, 10 bell towers, 6 tools, 36 contracts, one fox: read lantern light and shadow, freeze
+// UMBRA — The Moon-Thief. A complete stealth game in sixteen nights — 176 wardens of 9 types,
+// 136 lanterns, 11 searchlights, 16 bell towers, 12 tools, 512 eclipse trials, one fox: read lantern light and shadow, freeze
 // in tall grass under a warden's stare, lie with pebbles, seduce with golden coin lures, run
 // masked under a tolling bell, route around scent-hounds, blow out lanterns, shadow-dash
 // through lit gaps, steal each Moon Shard and leave unseen for the Ghost rating.
@@ -252,6 +252,8 @@ window.addEventListener('keydown', (event) => {
       else toTitle();
     } else if (key === 'e') { if (world.useSmoke()) announce('Smoke veil used.'); else world.say('No smoke veils left.'); }
   else if (key === 'c') { if (world.placeDecoy()) announce('Straw decoy placed.'); else world.say('No straw decoys left.'); }
+  else if (key === 'f') { if (world.useDart()) announce('Nightshade dart used.'); }
+  else if (key === 'v') { if (world.useVial()) announce('Moonwater vial used.'); else world.say('No moonwater vials left.'); }
   else if (key === 'r') startNight(world.levelIndex);
     else if (key === 'escape') toTitle();
     return;
@@ -269,6 +271,13 @@ window.addEventListener('keydown', (event) => {
     if (world.throwCoin(mouse.x, mouse.y)) announce('Coin lure thrown.');
     else if (world.coinsLeft <= 0) world.say('No coin lures left — greed has done all it can.');
   }
+  else if (key === 'b') { if (world.useMoths()) announce('Moth swarm used.'); }
+  else if (key === 'z') { if (world.useFoxfire()) announce('Foxfire lure used.'); }
+  else if (key === 'x') { if (world.useInk()) announce('Ink blot used.'); }
+  else if (key === 'n') { if (world.useHush()) announce('Hush bell used.'); }
+  else if (key === 'e') { if (world.useSmoke()) announce('Smoke veil used.'); else world.say('No smoke veils left.'); }
+  else if (key === 'c') { if (world.placeDecoy()) announce('Straw decoy placed.'); else world.say('No straw decoys left.'); }
+  else if (key === 'v') { if (world.useVial()) announce('Moonwater vial used.'); else world.say('No moonwater vials left.'); }
   else if (key === 'q') {
     if (world.blowLantern()) { audio.lanternOut(); renderer.burst(world.player.x, world.player.y - 10, '#cbd5e1', 10); }
     else world.say('No lit lantern within breath\'s reach.');

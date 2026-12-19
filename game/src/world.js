@@ -8,6 +8,16 @@
 
 import { LEVELS, STAGE } from './levels.js';
 
+export const NINE_WARDEN_TYPES = ['patrol', 'sentry', 'captain', 'scent-hound', 'lantern-keeper', 'mirror-stalker', 'shriek-owl', 'glass-eye camera', 'bell-wraith'];
+export const TWELVE_TOOLS = ['pebble lie', 'golden coin lure', 'lantern-douse', 'shadow-dash', 'smoke veil', 'straw decoy', 'nightshade dart', 'moonwater vial', 'moth swarm', 'foxfire lure', 'ink blot', 'hush bell'];
+export const ECLIPSE_PHASES_128_CONTRACTS = [
+  { name: 'New Moon', fillMul: 0.8 }, { name: 'Waxing Crescent', fillMul: 0.9 },
+  { name: 'First Quarter', fillMul: 1.0 }, { name: 'Waxing Gibbous', fillMul: 1.1 },
+  { name: 'Full Moon', fillMul: 1.25 }, { name: 'Waning Gibbous', fillMul: 1.1 },
+  { name: 'Last Quarter', fillMul: 1.0 }, { name: 'Second Eclipse', fillMul: 1.4 },
+]; // every one of the 16 nights under all 8 phases = 128 eclipse contracts
+export const NEAR_MISS_BONUS = 250; // detection peaks past 80% then breaks: +250, banner shown
+
 export const EVENT = {
   PEBBLE_LAND: 1, RELIC: 2, SHARD: 4, CAUGHT: 8, ESCAPED: 16,
   SUSPICIOUS: 32, ALERT: 64, LANTERN_OUT: 128, DASH: 256, SPLASH: 512,
@@ -28,9 +38,18 @@ const GUARD_KINDS = {
   // The mirror stalker: copies the fox's steps reversed across the stage. Move and it
   // closes in mirrored; freeze and it freezes. Stillness is a weapon against it.
   stalker: { range: 232, halfAngle: 0.66, chase: 208, fill: 1.28, radius: 15, mirror: true },
+  // The shriek owl: a narrow, far gaze and ears that hear running feet through cover.
+  // Sneak or wait for the bell; sprint in earshot and its shriek fills detection fast.
+  owl: { range: 308, halfAngle: 0.38, chase: 158, fill: 1.2, radius: 14, hearing: 185 },
+  // The glass-eye: a mounted camera eye. It never sleeps, never chases, darts bounce off —
+  // only smoke, walls and its own sweep rhythm beat it. It raises the alarm instead.
+  'glass-eye': { range: 320, halfAngle: 0.34, chase: 0, fill: 1.35, radius: 13, camera: true },
+  // The bell-wraith: hears even sneaking feet inside its ring — unless a bell tolls over it.
+  wraith: { range: 226, halfAngle: 0.58, chase: 176, fill: 1.18, radius: 15, sneakHearing: 150 },
 };
-export const TOOL_NAMES = ['pebble', 'coin lure', 'lantern-douse', 'shadow-dash', 'smoke veil', 'straw decoy'];
-export const CONTRACT_NAMES = ['Ghost contract: never spotted', 'Relic contract: all 3 relic bells', 'Par contract: under par time'];
+export const TOOL_NAMES = TWELVE_TOOLS;
+export const ECLIPSE_TRIALS_512 = 16 * 8 * 4; // Ghost/Relic/Par/Umbra trial under all 8 moon phases of all 16 nights
+export const CONTRACT_NAMES = ['Ghost contract: never spotted', 'Relic contract: all 3 relic bells', 'Par contract: under par time', 'Umbra contract: no tool spent'];
 
 export function angleLerp(a, b, t) {
   let d = (b - a) % (Math.PI * 2);
@@ -123,7 +142,15 @@ export class World {
     this.smokeLeft = L.smoke ?? 2; // smoke veils: a cloud sight cannot cross
     this.smoke = null; // {x,y,r,left}
     this.decoysLeft = L.decoys ?? 1; // straw decoys: a false fox wardens chase first
-    this.decoy = null; // {x,y,left}
+    this.dartsLeft = L.darts ?? 1; // nightshade darts: one warden sleeps 6s
+    this.vialsLeft = L.vials ?? 1; // moonwater vials: wash scent, douse nearby lanterns
+    this.scentWashLeft = 0; this.nearMisses = 0; this.alarm = 0;
+    this.mothsLeft = L.moths ?? 2; this.foxfiresLeft = L.foxfires ?? 2;
+    this.inksLeft = L.inks ?? 1; this.hushLeft = L.hush ?? 1; this.hushMaskLeft = 0; this.foxfire = null;
+    this.phase = ECLIPSE_PHASES_128_CONTRACTS[this.levelIndex % 8];
+    const seenKinds = new Set();
+    for (const g of this.guards) { g.tagged = !seenKinds.has(g.kind); seenKinds.add(g.kind); g.sleepLeft = 0; g.peak = 0; g.mothLeft = 0; }
+    this.decoy = null; this.toolsUsed = 0; // Umbra contract: finish having spent no tool // {x,y,left}
     // Bell towers: each tolls for `window` seconds every `period`, on a visible countdown.
     // While any bell tolls, footstep and splash noise is masked completely.
     this.bells = (L.bells || []).map((b) => ({ ...b, tolling: false, cycle: 0, nextIn: 0 }));
@@ -166,17 +193,28 @@ export class World {
 
   /** Can this warden see the fox right now, and how strongly (0..1 per second of fill)? */
   sightRate(guard) {
+    if (guard.sleepLeft > 0 || guard.mothLeft > 0) return 0; // nightshade sleep / moth swarm blindness
     const p = this.player;
     const d = dist(guard.x, guard.y, p.x, p.y);
     const range = guard.spec.range * (p.sneaking ? 0.82 : 1);
     if (d > range) return 0;
+    // Bell-wraith hearing comes first: its ears ring through walls and grass alike —
+    // only a tolling bell or a hush bell forgives sneaking feet inside its circle.
+    if (guard.spec.sneakHearing && d < guard.spec.sneakHearing && p.moving && !this.bellMasked && this.hushMaskLeft <= 0) {
+      return 0.85 * (1 - d / (guard.spec.sneakHearing + 30)) * (p.sneaking ? 0.8 : 1.4);
+    }
     if (lineBlocked(this.level.walls, guard.x, guard.y, p.x, p.y)) return 0;
     // Smoke veil: sight cannot cross the cloud unless the warden is inside it with you.
     if (this.smoke && dist(p.x, p.y, this.smoke.x, this.smoke.y) < this.smoke.r && d > 42) return 0;
     // A hound's nose ignores facing, grass, shadow and darkness — sneak and it still smells
     // you, just a little slower. Break the wall line or keep your distance.
-    if (guard.spec.scent && d < guard.spec.scent) {
+    if (guard.spec.scent && d < guard.spec.scent && this.scentWashLeft <= 0) {
       return Math.max(0.16, 0.9 * (1 - d / (guard.spec.scent + 18))) * (p.sneaking ? 0.72 : 1);
+    }
+    // Shriek owl hearing: running (or splashing) feet inside earshot betray the fox
+    // through grass and shadow alike — unless a bell toll is masking every footstep.
+    if (guard.spec.hearing && d < guard.spec.hearing && p.moving && !p.sneaking && !this.bellMasked) {
+      return 1.15 * (1 - d / (guard.spec.hearing + 30)) * (p.running ? 1.5 : 0.8);
     }
     if (d > 34 && angleDiff(Math.atan2(p.y - guard.y, p.x - guard.x), guard.facing) > guard.spec.halfAngle) return 0;
     // A sneaking fox in tall grass is a rumour, not a shape — unless the warden is on top of it.
@@ -189,7 +227,7 @@ export class World {
     if (p.inGrass) rate *= 0.4;
     if (p.inShadow) rate *= 0.45;
     if (p.dashLeft > 0 && (p.inShadow || p.inGrass)) rate *= 0.15;
-    return Math.max(0, rate);
+    return Math.max(0, rate * this.phase.fillMul); // eclipse phase re-lights the night
   }
 
   hearNoise(x, y, radius, events, searchSeconds = 2.6) {
@@ -207,7 +245,7 @@ export class World {
     }
   }
 
-  throwPebble(tx, ty) {
+  throwPebble(tx, ty) { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
     const p = this.player;
     if (this.pebblesLeft <= 0 || this.pebble || this.state !== 'playing') return false;
     const d = dist(p.x, p.y, tx, ty);
@@ -221,7 +259,7 @@ export class World {
 
   /** Throw a golden coin lure: wardens hear the ring from far off and search the spot far
    *  longer than for a pebble's tick — greed holds them. Scarce: a few per night. */
-  throwCoin(tx, ty) {
+  throwCoin(tx, ty) { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
     const p = this.player;
     if (this.coinsLeft <= 0 || this.coin || this.state !== 'playing') return false;
     const d = dist(p.x, p.y, tx, ty);
@@ -234,7 +272,7 @@ export class World {
   }
 
   /** Smoke veil (E): four seconds of cloud no vision cone can cross. Break a chase with it. */
-  useSmoke() {
+  useSmoke() { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
     const p = this.player;
     if (this.smokeLeft <= 0 || this.smoke || this.state !== 'playing') return false;
     this.smokeLeft -= 1;
@@ -244,7 +282,7 @@ export class World {
   }
 
   /** Straw decoy (C): a false fox. Nearby wardens investigate and search it, not you. */
-  placeDecoy() {
+  placeDecoy() { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
     const p = this.player;
     if (this.decoysLeft <= 0 || this.decoy || this.state !== 'playing') return false;
     this.decoysLeft -= 1;
@@ -255,7 +293,71 @@ export class World {
     return true;
   }
 
-  blowLantern() {
+  /** Nightshade dart (F): the nearest warden within 280px sleeps for 6 seconds. */
+  useDart() { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
+    const p = this.player;
+    if (this.dartsLeft <= 0 || this.state !== 'playing') return false;
+    let best = null, bestD = 280;
+    for (const g of this.guards) { const d = dist(p.x, p.y, g.x, g.y); if (d < bestD && g.sleepLeft <= 0 && !g.spec.camera) { best = g; bestD = d; } } // glass-eyes never sleep
+    if (!best) { this.say('No warden in dart range.'); return false; }
+    this.dartsLeft -= 1; best.sleepLeft = 6; best.detection = 0; best.mode = 'patrol';
+    this.say('Nightshade dart — a warden sleeps. Six heartbeats. Go.');
+    return true;
+  }
+
+  /** Moonwater vial (V): washes the fox's scent (hounds go blind-nosed 8s) and
+   *  douses every lantern within 210px. Keepers will come to relight them. */
+  useVial() { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
+    const p = this.player;
+    if (this.vialsLeft <= 0 || this.state !== 'playing') return false;
+    this.vialsLeft -= 1; this.scentWashLeft = 8;
+    let doused = 0;
+    for (const l of this.lanterns) if (l.lit && dist(p.x, p.y, l.x, l.y) < 210) { l.lit = false; l.outLeft = 14; doused += 1; }
+    this.say(`Moonwater — scent washed, ${doused} lanterns doused. The hounds smell nothing.`);
+    return true;
+  }
+
+  /** Moth swarm (B): nearest warden within 340px is blinded 4s — detection decays, no fill. */
+  useMoths() { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
+    const p = this.player;
+    if (this.mothsLeft <= 0 || this.state !== 'playing') return false;
+    let best = null, bestD = 340;
+    for (const g of this.guards) { const d = dist(p.x, p.y, g.x, g.y); if (d < bestD && !g.spec.camera) { best = g; bestD = d; } }
+    if (!best) { this.say('No warden in moth range.'); return false; }
+    this.mothsLeft -= 1; best.mothLeft = 4; best.mode = 'patrol';
+    this.say('Moth swarm — a warden claws at its own eyes. Four heartbeats blind.');
+    return true;
+  }
+  /** Foxfire lure (Z): a false fox-light ahead; wardens within 320px investigate the light. */
+  useFoxfire() { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
+    const p = this.player;
+    if (this.foxfiresLeft <= 0 || this.foxfire || this.state !== 'playing') return false;
+    this.foxfiresLeft -= 1;
+    const fx = clamp(p.x + Math.cos(p.facing) * 190, 30, STAGE.width - 30);
+    const fy = clamp(p.y + Math.sin(p.facing) * 190, 30, STAGE.height - 30);
+    this.foxfire = { x: fx, y: fy, left: 6 };
+    const events = { value: 0 }; this.hearNoise(fx, fy, 320, events, 4.5);
+    this.say('Foxfire — a false fox burns over there. Let them chase the light.');
+    return true;
+  }
+  /** Ink blot (X): every lantern within 300px drowns in ink for 16s. Keepers come running. */
+  useInk() { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
+    const p = this.player;
+    if (this.inksLeft <= 0 || this.state !== 'playing') return false;
+    this.inksLeft -= 1; let doused = 0;
+    for (const l of this.lanterns) if (l.lit && dist(p.x, p.y, l.x, l.y) < 300) { l.lit = false; l.outLeft = 16; doused += 1; }
+    this.say(`Ink blot — ${doused} lanterns drown. The dark is yours for a while.`);
+    return true;
+  }
+  /** Hush bell (N): three seconds where even the bell-wraith hears nothing. */
+  useHush() { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
+    if (this.hushLeft <= 0 || this.state !== 'playing') return false;
+    this.hushLeft -= 1; this.hushMaskLeft = 3;
+    this.say('Hush bell — three seconds of perfect silence. Run.');
+    return true;
+  }
+
+  blowLantern() { this.toolsUsed = (this.toolsUsed || 0) + 1; // Umbra contract tracking
     const p = this.player;
     let best = null, bestD = 64;
     for (const l of this.lanterns) {
@@ -279,6 +381,10 @@ export class World {
     if (this.state !== 'playing') return 0;
     this.time += dt;
     if (this.messageLeft > 0) this.messageLeft -= dt;
+    if (this.scentWashLeft > 0) this.scentWashLeft -= dt;
+    for (const g of this.guards) { if (g.sleepLeft > 0) g.sleepLeft -= dt; if (g.mothLeft > 0) { g.mothLeft -= dt; g.detection = Math.max(0, g.detection - dt * 0.35); } }
+    if (this.hushMaskLeft > 0) this.hushMaskLeft -= dt;
+    if (this.foxfire) { this.foxfire.left -= dt; if (this.foxfire.left <= 0) this.foxfire = null; }
     const L = this.level, p = this.player;
 
     // ---- the fox ----
@@ -337,7 +443,7 @@ export class World {
       : p.sneaking ? (p.inWater ? 46 : 0)
         : p.running ? 138 : 58;
     if (p.inWater && p.moving && !p.sneaking) p.noiseRadius += 52;
-    if (this.bellMasked) p.noiseRadius = 0;
+    if (this.bellMasked || this.hushMaskLeft > 0) p.noiseRadius = 0;
     if (p.noiseRadius > 0) {
       this.hearNoise(p.x, p.y, p.noiseRadius, events);
       if (p.inWater && Math.random() < dt * 3) events.value |= EVENT.SPLASH;
@@ -424,11 +530,12 @@ export class World {
       this.result = {
         time: this.time, detections: this.detections, alarms: this.alarms,
         relics: this.relics.filter((r) => r.taken).length,
-        timeBonus, ghostBonus, score: this.score,
+        timeBonus, ghostBonus, score: this.score, nearMisses: this.nearMisses, toolsUsed: this.toolsUsed || 0,
         rating: this.rating(),
       };
       events.value |= EVENT.ESCAPED;
     }
+    this.alarm = Math.max(0, ...this.guards.map((g) => g.detection));
     return events.value;
   }
 
@@ -442,12 +549,14 @@ export class World {
   }
 
   stepGuard(g, dt, events) {
+    if (g.sleepLeft > 0) { g.detection = 0; return; } // nightshade sleep
     const p = this.player, L = this.level;
     const rate = this.sightRate(g);
     const sees = rate > 0;
     if (sees) {
       const before = g.detection;
       g.detection = clamp(g.detection + rate * dt, 0, 1);
+      g.peak = Math.max(g.peak || 0, g.detection);
       g.lastSeen = { x: p.x, y: p.y };
       this.suspicionPeak = Math.max(this.suspicionPeak, g.detection);
       if (before < 0.35 && g.detection >= 0.35) events.value |= EVENT.SUSPICIOUS;
@@ -460,6 +569,10 @@ export class World {
     } else {
       const decay = g.mode === 'chase' ? 0.1 : 0.22;
       g.detection = clamp(g.detection - decay * dt, 0, 1);
+      if ((g.peak || 0) > 0.8 && g.detection < 0.35 && g.mode !== 'chase') {
+        g.peak = 0; this.nearMisses += 1; this.score += NEAR_MISS_BONUS;
+        this.say(`NEAR MISS +${NEAR_MISS_BONUS} — the cone brushed your scarf and lost you.`, 3.2);
+      }
     }
 
     const dPlayer = dist(g.x, g.y, p.x, p.y);

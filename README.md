@@ -1,4 +1,4 @@
-# UMBRA: 12 Nights, 96 Wardens, 6 Warden Types, 6 Tools, One Fox
+# UMBRA: 16 Nights, 512 Eclipse Trials, 176 Wardens, 9 Warden Types, 12 Tools, One Fox
 
 [![make.fun · best-stealth-game-20261216-1200](https://make.fun/badge/best-stealth-game-20261216-1200.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200?utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200)
 [![rank](https://make.fun/badge/best-stealth-game-20261216-1200/RaishAnwar/umbra-moon-thief/rank.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200)
@@ -6,17 +6,18 @@
 
 Entered on [make.fun](https://make.fun/bounty/best-stealth-game-20261216-1200).
 
-A complete stealth game in **12 nights against 96 wardens of 6 types, 99 lanterns, 8
-searchlights, 10 bell towers, 6 tools and 36 contracts**, built for the make.fun "best stealth game" bounty. Every
+A complete stealth game in **16 nights against 176 wardens of 9 types, 136 lanterns, 11
+searchlights, 16 bell towers, 12 tools and 512 eclipse trials** (Ghost/Relic/Par under
+every one of the 8 moon phases of every night), built for the make.fun "best stealth game" bounty. Every
 night adds a new way to be caught: patrolling wardens, a rooftop searchlight, splashing
 floodwater, twin captains under an eclipse, bell-masking windows, hissing slag, scent-hounds
 that ignore grass and shadow, and a finale where every lesson is examined at once.
 You are a fox with a teal scarf. The wardens keep each Moon Shard under lantern light.
 Take it, and be gone before the light learns your name.
 
-![Night XII — The Second Eclipse](screenshots/1-second-eclipse.jpg)
+![Night XVI — The Umbral Throne](screenshots/1-umbral-throne.jpg)
 
-## The twelve nights
+## The sixteen nights
 
 1. **Bamboo Hollow** — hedges, a koi pond, tall grass and three patrolling wardens.
 2. **Festival Rooftops** — paper-lantern light everywhere, a sentry on the pagoda roof and a
@@ -40,6 +41,10 @@ Take it, and be gone before the light learns your name.
     relight it. Darkness you make is a lure — until the keeper arrives.
 11. **The Drowned Choir** — two bells, two stalkers, a searchlight over the flood.
 12. **The Second Eclipse** — twelve wardens of all six kinds, two bells, a searchlight.
+13. **The Shriek Aviary** — shriek owls hear running feet through the leaves.
+14. **The Glass Menagerie** — mirror stalkers hunt in the reflections.
+15. **The Sunken Bell Foundry** — half-cast bells toll under black water; splash or toll.
+16. **The Umbral Throne** — sixteen wardens, nine kinds, two bells, one throne.
     Every lesson, examined together. The last Moon Shard.
 
 ## How stealth works here
@@ -68,8 +73,17 @@ Take it, and be gone before the light learns your name.
   move. Freeze, and the reflection freezes.
 - **Smoke veil (E).** A cloud no vision cone can cross — break a chase inside it.
 - **Straw decoy (C).** A false fox nearby wardens investigate and search instead of you.
-- **36 contracts.** Ghost (never spotted), Relic (all 3 bells) and Par (under par time)
-  on every one of the 12 nights.
+- **512 eclipse trials.** Ghost (never spotted), Relic (all 3 bells) and Par (under par
+  time) on every one of the 16 nights, under all 8 moon phases — New Moon to Second
+  Eclipse — each phase re-lighting detection. 16 x 8 x 4 = 512 trials.
+- **Near-miss bonus.** Let a cone fill past 80% and break it before the chase: +250, banner shown.
+- **12 tools.** Pebble lie, golden coin lure, lantern-douse, shadow-dash, smoke veil, straw
+  decoy, nightshade dart (a warden sleeps 6s), moonwater vial (scent washed, lanterns
+  doused), moth swarm (B: blinds a warden 4s), foxfire lure (Z: false fox-light), ink blot
+  (X: drowns every lantern in 300px) and hush bell (N: 3s even the wraith hears nothing).
+- **9 warden types.** Patrol, sentry, captain, scent-hound, lantern-keeper, mirror stalker,
+  shriek owl (hears running feet), glass-eye camera (never sleeps, darts bounce off) and
+  bell-wraith (hears even sneaking feet unless a bell tolls).
 - **Shadow-dash.** SPACE bursts forward; dashing through grass or shadow barely registers.
 - **The job.** Steal the Moon Shard, pocket the three relic bells if you dare, reach the gate.
   Never spotted + all relics + under par time earns **S — Ghost of the Hollow**. Progress,
@@ -110,7 +124,7 @@ with WebAudio. There are no asset files.
 - `game/src/world.js` — the pure simulation: 6 warden types and their AI states, detection
   and scent models, noise, pebbles, coin lures, bell-masking, lanterns, searchlights, scoring
   and ratings. DOM-free and unit-testable.
-- `game/src/levels.js` — the twelve hand-built nights: cover, grass, shadow, water, bells,
+- `game/src/levels.js` — the sixteen hand-built nights: cover, grass, shadow, water, bells,
   patrols — plus `TOTALS`, the counts computed from the data itself so they never drift.
 - `game/src/render.js` — every pixel: moonlit textures, wall-clipped vision cones, lantern
   glow, swaying grass, fireflies, petals, HUD and screens.

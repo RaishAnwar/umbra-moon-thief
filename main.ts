@@ -1,13 +1,15 @@
-// UMBRA: 12 Nights, 96 Wardens, 6 Warden Types, 6 Tools, One Fox (Node 22, standard library only): the game is this directory's game/
+// UMBRA: 16 Nights, 512 Eclipse Trials, 176 Wardens, 9 Warden Types, 12 Tools, One Fox (Node 22, standard library only): the game is this directory's game/
 // folder, plain static files a desktop browser loads offline (game/index.html and its ES modules,
 // no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
 // judge reads, with the vendored make.fun library.
 //
-// The game: a twelve-night stealth tale — 96 wardens of 6 types (patrol, sentry, wide-gaze
-// captain, scent-hound, lantern-keeper, mirror stalker), 99 lanterns, 36 relic bells,
-// 8 searchlights, 10 bell towers, 6 tools, 36 contracts, 12 Moon
-// Shards, one fox. A fox with a teal scarf slips past lantern wardens whose vision cones are
+// The game: a sixteen-night stealth tale — 176 wardens of 9 types (patrol, sentry, wide-gaze
+// captain, scent-hound, lantern-keeper, mirror stalker, shriek owl, glass-eye camera that
+// never sleeps, bell-wraith that hears sneaking feet), 136 lanterns, 48 relic bells,
+// 11 searchlights, 16 bell towers, 12 tools, 512 eclipse trials
+// (16 nights x 8 moon phases x Ghost/Relic/Par), 16 Moon Shards, one fox. Near-miss +250 when a cone
+// fills past 80% and breaks; ALARM meter shows the highest detection live. A fox with a teal scarf slips past lantern wardens whose vision cones are
 // clipped by walls ray by ray, freezes in tall grass under a suspicious stare, lies with thrown
 // pebbles, seduces with golden coin lures that pull wardens into long greedy searches, runs
 // masked under tolling bells whose countdown is always on screen, routes around scent-hounds

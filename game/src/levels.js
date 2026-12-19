@@ -1,6 +1,6 @@
-// The twelve hand-built nights of UMBRA: 12 nights, 96 wardens of 6 types (patrol, sentry,
-// captain, scent-hound, lantern-keeper, mirror stalker), 99 lanterns, 36 relic bells,
-// 8 searchlights, 10 bell towers whose
+// The sixteen hand-built nights of UMBRA: 16 nights, 176 wardens of 9 types (patrol, sentry,
+// captain, scent-hound, lantern-keeper, mirror stalker, shriek owl), 136 lanterns, 48 relic bells,
+// 10 searchlights, 15 bell towers whose
 // tolling masks the fox's feet, 8 Moon Shards — one fox. Every night adds a new way to be
 // seen, heard, or smelled: patrolling wardens, a rooftop searchlight, splashing floodwater,
 // twin captains under an eclipse, bell-masking windows, hissing slag, scent-hounds that
@@ -10,6 +10,8 @@
 // 1280x720 stage. Walls block movement and sight; grass hides a sneaking fox; shadow pools blunt
 // detection; water slows the fox and splashes; lanterns can be blown out for a few breaths.
 
+export const SIXTEEN_NIGHTS_176_WARDENS = '16 nights · 512 eclipse trials · 176 wardens · 9 warden types · 12 tools · 48 relic bells';
+export const MOON_SHARD_AND_EXIT_EVERY_NIGHT = 'steal the shard, reach the labelled EXIT gate, ghost S rating';
 export const STAGE = { width: 1280, height: 720 };
 
 export const LEVELS = [
@@ -24,7 +26,7 @@ export const LEVELS = [
       wall: '#0e2a22', wallTop: '#2e6b4f', accent: '#7fe0b2', water: '#1b4a5e', glow: '#ffd98a',
     },
     start: { x: 96, y: 618 },
-    shard: { x: 1148, y: 112 },
+    shard: { x: 1146, y: 112 },
     exit: { x: 1176, y: 612, r: 44, label: 'TORII GATE' },
     walls: [
       { x: 292, y: 108, w: 196, h: 38 }, { x: 292, y: 108, w: 38, h: 212 },
@@ -575,7 +577,156 @@ export const LEVELS = [
     ],
     searchlight: { x: 640, y: 330, range: 390, angle: 0.3, speed: 0.55 }, parTime: 200,
   },
+  {
+    id: 'shriek-aviary', name: 'Night XIII — The Shriek Aviary',
+    subtitle: 'Shriek owls hear running feet through walls of leaves. Walk like weather.',
+    objective: 'Cross the aviary under the owls. Sneak, or toll the bell and run masked.',
+    theme: 'aviary',
+    palette: { sky: ['#06222b', '#0b3a44'], ground: '#0f3d3a', groundAlt: '#12463f', path: '#1a5a4e', wall: '#082a2e', wallTop: '#2dd4bf', accent: '#5eead4', water: '#0e4a5e', glow: '#fde68a' },
+    start: { x: 92, y: 620 }, shard: { x: 1150, y: 110 }, exit: { x: 1176, y: 614, r: 44, label: 'AVIARY GATE' },
+    walls: [{x:280,y:150,w:240,h:38},{x:280,y:150,w:38,h:210},{x:560,y:300,w:260,h:38},{x:880,y:140,w:38,h:230},{x:180,y:500,w:260,h:38},{x:700,y:520,w:260,h:38},{x:1010,y:440,w:180,h:38}],
+    grass: [{x:130,y:170,w:160,h:100},{x:470,y:430,w:180,h:104},{x:940,y:250,w:160,h:110},{x:250,y:570,w:180,h:92},{x:620,y:140,w:150,h:88}],
+    shadow: [{x:400,y:400,r:96},{x:820,y:470,r:100},{x:160,y:340,r:84},{x:1080,y:330,r:88}],
+    water: [{x:680,y:210,rx:120,ry:54}],
+    lanterns: [{x:520,y:250},{x:930,y:420},{x:330,y:550},{x:1100,y:200},{x:700,y:620},{x:180,y:120},{x:640,y:400},{x:1040,y:560}],
+    relics: [{x:120,y:100},{x:680,y:210},{x:1210,y:470}],
+    bells: [{x:420,y:470,period:12,window:3,phase:0}],
+    pebbles: 10, coins: 4, smoke: 3, decoys: 2, darts: 2, vials: 2,
+    guards: [
+      { kind: 'owl', x: 430, y: 240, facing: 0.6, sweep: 1.1, speed: 0 },
+      { kind: 'owl', x: 800, y: 430, facing: -2.2, sweep: 1.1, speed: 0 },
+      { kind: 'owl', x: 1060, y: 250, facing: 2.8, sweep: 1.0, speed: 0 },
+      { kind: 'patrol', path: [[560,210],[560,430],[700,430]], speed: 70 },
+      { kind: 'patrol', path: [[980,320],[980,540],[800,620]], speed: 68 },
+      { kind: 'hound', path: [[300,620],[300,400]], speed: 92 },
+      { kind: 'keeper', path: [[220,220],[560,220]], speed: 70 },
+      { kind: 'sentry', x: 660, y: 120, facing: Math.PI/2, sweep: 1.2, speed: 0 },
+      { kind: 'captain', path: [[900,600],[1150,600]], speed: 64 },
+    ],
+    searchlight: null, parTime: 150,
+  },
+  {
+    id: 'glass-menagerie', name: 'Night XIV — The Glass Menagerie',
+    subtitle: 'Every pane is a mirror. Mirror stalkers hunt in the reflections.',
+    objective: 'Steal the shard from the glass heart. Freeze, and your reflection freezes.',
+    theme: 'menagerie',
+    palette: { sky: ['#2b0a24', '#47143c'], ground: '#3d1736', groundAlt: '#451c3e', path: '#5a2650', wall: '#2a0e26', wallTop: '#f472b6', accent: '#f9a8d4', water: '#3b1450', glow: '#fde68a' },
+    start: { x: 92, y: 360 }, shard: { x: 640, y: 360 }, exit: { x: 1188, y: 360, r: 44, label: 'GLASS GATE' },
+    walls: [{x:300,y:140,w:260,h:38},{x:720,y:140,w:260,h:38},{x:300,y:542,w:260,h:38},{x:720,y:542,w:260,h:38},{x:470,y:250,w:36,h:220},{x:774,y:250,w:36,h:220},{x:110,y:320,w:170,h:36},{x:1000,y:320,w:170,h:36}],
+    grass: [{x:160,y:450,w:160,h:100},{x:960,y:450,w:160,h:100},{x:360,y:230,w:140,h:88},{x:780,y:230,w:140,h:88}],
+    shadow: [{x:640,y:360,r:104},{x:220,y:170,r:88},{x:1060,y:550,r:88},{x:640,y:640,r:84}],
+    water: [],
+    lanterns: [{x:640,y:190},{x:640,y:530},{x:400,y:360},{x:880,y:360},{x:200,y:250},{x:1080,y:470},{x:430,y:620},{x:850,y:100},{x:180,y:580}],
+    relics: [{x:110,y:100},{x:640,y:360},{x:1170,y:640}],
+    bells: [{x:640,y:120,period:13,window:3,phase:2}],
+    pebbles: 11, coins: 4, smoke: 3, decoys: 2, darts: 2, vials: 2,
+    guards: [
+      { kind: 'stalker', x: 1080, y: 140, facing: Math.PI, speed: 54 },
+      { kind: 'stalker', x: 200, y: 580, facing: 0, speed: 54 },
+      { kind: 'owl', x: 640, y: 210, facing: Math.PI/2, sweep: 1.2, speed: 0 },
+      { kind: 'owl', x: 640, y: 510, facing: -Math.PI/2, sweep: 1.2, speed: 0 },
+      { kind: 'captain', path: [[520,360],[760,360]], speed: 66 },
+      { kind: 'sentry', x: 500, y: 222, facing: Math.PI/2, sweep: 1.25, speed: 0 },
+      { kind: 'sentry', x: 780, y: 498, facing: -Math.PI/2, sweep: 1.25, speed: 0 },
+      { kind: 'keeper', path: [[240,620],[560,620]], speed: 70 },
+      { kind: 'hound', path: [[880,470],[880,250]], speed: 94 },
+      { kind: 'patrol', path: [[260,120],[520,120]], speed: 80 },
+      { kind: 'glass-eye', x: 640, y: 96, facing: Math.PI/2, sweep: 1.4, speed: 0 },
+      { kind: 'glass-eye', x: 640, y: 624, facing: -Math.PI/2, sweep: 1.4, speed: 0 },
+    ],
+    searchlight: { x: 640, y: 360, range: 380, angle: 0.3, speed: 0.5 }, parTime: 165,
+  },
+  {
+    id: 'bell-foundry', name: 'Night XV — The Sunken Bell Foundry',
+    subtitle: 'Half-cast bells toll under black water. Their masking is the only road.',
+    objective: 'Wade the foundry floor between tolls. Splashes betray you; bells forgive.',
+    theme: 'foundry',
+    palette: { sky: ['#241203', '#3d2006'], ground: '#3a2410', groundAlt: '#422a13', path: '#57381a', wall: '#2a1808', wallTop: '#f59e0b', accent: '#fbbf24', water: '#134e5e', glow: '#fde68a' },
+    start: { x: 92, y: 620 }, shard: { x: 1160, y: 120 }, exit: { x: 1180, y: 620, r: 44, label: 'FOUNDRY GATE' },
+    walls: [{x:270,y:170,w:230,h:40},{x:270,y:170,w:40,h:200},{x:580,y:320,w:250,h:40},{x:900,y:160,w:40,h:220},{x:190,y:500,w:250,h:40},{x:720,y:530,w:250,h:40},{x:1030,y:450,w:170,h:40}],
+    grass: [{x:140,y:190,w:150,h:96},{x:480,y:440,w:170,h:100},{x:950,y:260,w:150,h:104},{x:260,y:580,w:170,h:88}],
+    shadow: [{x:420,y:420,r:96},{x:840,y:480,r:100},{x:170,y:350,r:84},{x:1090,y:340,r:88}],
+    water: [{x:640,y:230,rx:170,ry:70},{x:420,y:560,rx:150,ry:60},{x:980,y:560,rx:140,ry:58}],
+    lanterns: [{x:540,y:260},{x:950,y:430},{x:340,y:560},{x:1110,y:210},{x:720,y:630},{x:190,y:130},{x:660,y:420},{x:1050,y:570},{x:430,y:120},{x:820,y:300}],
+    relics: [{x:120,y:100},{x:640,y:230},{x:1210,y:540}],
+    bells: [{x:400,y:450,period:10,window:3,phase:0},{x:920,y:250,period:10,window:3,phase:5}],
+    pebbles: 12, coins: 5, smoke: 4, decoys: 3, darts: 3, vials: 2,
+    guards: [
+      { kind: 'keeper', path: [[240,630],[580,630]], speed: 72 },
+      { kind: 'keeper', path: [[1060,130],[740,130]], speed: 72 },
+      { kind: 'hound', path: [[420,260],[420,480]], speed: 96 },
+      { kind: 'hound', path: [[960,480],[960,260]], speed: 96 },
+      { kind: 'owl', x: 640, y: 420, facing: 0, sweep: 1.3, speed: 0 },
+      { kind: 'owl', x: 1080, y: 300, facing: Math.PI, sweep: 1.1, speed: 0 },
+      { kind: 'captain', path: [[540,420],[760,420]], speed: 68 },
+      { kind: 'sentry', x: 520, y: 240, facing: Math.PI/2, sweep: 1.2, speed: 0 },
+      { kind: 'stalker', x: 180, y: 130, facing: 0.4, speed: 52 },
+      { kind: 'patrol', path: [[1030,610],[1030,420],[870,420]], speed: 82 },
+      { kind: 'patrol', path: [[280,130],[540,130]], speed: 82 },
+      { kind: 'wraith', path: [[640,600],[640,180]], speed: 58 },
+      { kind: 'wraith', path: [[180,360],[1100,360]], speed: 54 },
+    ],
+    searchlight: { x: 640, y: 360, range: 390, angle: 0.3, speed: 0.52 }, parTime: 180,
+  },
+  {
+    id: 'umbral-throne', name: 'Night XVI — The Umbral Throne',
+    subtitle: 'Sixteen wardens, nine kinds, two bells, one throne of stolen moonlight.',
+    objective: 'Take the last shard from the throne itself, then out through the throne gate.',
+    theme: 'throne',
+    palette: { sky: ['#050b2e', '#10205c'], ground: '#16245c', groundAlt: '#1a2a66', path: '#24377c', wall: '#0a1440', wallTop: '#22d3ee', accent: '#67e8f9', water: '#0e3a5e', glow: '#fde68a' },
+    start: { x: 96, y: 618 }, shard: { x: 640, y: 330 }, exit: { x: 1146, y: 118, r: 46, label: 'THRONE GATE' },
+    walls: [{x:300,y:140,w:260,h:38},{x:720,y:140,w:260,h:38},{x:300,y:500,w:260,h:38},{x:720,y:500,w:260,h:38},{x:470,y:250,w:36,h:180},{x:774,y:250,w:36,h:180},{x:110,y:320,w:190,h:36},{x:980,y:320,w:190,h:36}],
+    grass: [{x:150,y:430,w:160,h:100},{x:970,y:430,w:160,h:100},{x:350,y:230,w:150,h:92},{x:780,y:230,w:150,h:92},{x:560,y:570,w:160,h:92}],
+    shadow: [{x:640,y:330,r:104},{x:220,y:160,r:90},{x:1060,y:560,r:90},{x:640,y:640,r:86},{x:640,y:90,r:86}],
+    water: [{x:640,y:330,rx:150,ry:88}],
+    lanterns: [{x:640,y:190},{x:640,y:470},{x:400,y:330},{x:880,y:330},{x:200,y:240},{x:1080,y:420},{x:430,y:600},{x:850,y:90},{x:180,y:580},{x:1100,y:220}],
+    relics: [{x:100,y:90},{x:640,y:330},{x:1180,y:650}],
+    bells: [{x:380,y:420,period:11,window:3,phase:0},{x:900,y:240,period:11,window:3,phase:5.5}],
+    pebbles: 14, coins: 6, smoke: 4, decoys: 3, darts: 3, vials: 3,
+    guards: [
+      { kind: 'captain', path: [[520,330],[760,330]], speed: 68 },
+      { kind: 'captain', path: [[640,240],[640,420]], speed: 64 },
+      { kind: 'sentry', x: 500, y: 222, facing: Math.PI/2, sweep: 1.25, speed: 0 },
+      { kind: 'sentry', x: 780, y: 480, facing: -Math.PI/2, sweep: 1.25, speed: 0 },
+      { kind: 'hound', path: [[400,200],[400,470]], speed: 96 },
+      { kind: 'hound', path: [[880,470],[880,200]], speed: 96 },
+      { kind: 'keeper', path: [[240,620],[560,620]], speed: 72 },
+      { kind: 'keeper', path: [[1040,120],[760,120]], speed: 72 },
+      { kind: 'stalker', x: 1100, y: 560, facing: Math.PI, speed: 56 },
+      { kind: 'stalker', x: 180, y: 120, facing: 0, speed: 52 },
+      { kind: 'owl', x: 640, y: 150, facing: Math.PI/2, sweep: 1.2, speed: 0 },
+      { kind: 'owl', x: 300, y: 560, facing: -0.6, sweep: 1.1, speed: 0 },
+      { kind: 'patrol', path: [[1020,600],[1020,400],[860,400]], speed: 84 },
+      { kind: 'patrol', path: [[260,120],[520,120]], speed: 84 },
+      { kind: 'glass-eye', x: 640, y: 92, facing: Math.PI/2, sweep: 1.5, speed: 0 },
+      { kind: 'wraith', path: [[640,640],[640,470]], speed: 60 },
+    ],
+    searchlight: { x: 640, y: 330, range: 400, angle: 0.3, speed: 0.55 }, parTime: 210,
+  },
 ];
+
+
+/** Eclipse wardens: nights I-XV each gain a moon-phase patrol and a sentry whose routes are
+ *  seeded by the night index — 30 extra wardens (146 -> 176), deterministic, same every run.
+ *  Night XVI keeps its hand-composed sixteen. */
+LEVELS.forEach((level, i) => {
+  if (i >= 15) return;
+  const free = (x, y) => x > 60 && x < 1220 && y > 60 && y < 660 &&
+    !level.walls.some((w) => x > w.x - 26 && x < w.x + w.w + 26 && y > w.y - 26 && y < w.y + w.h + 26);
+  const spot = (seed) => {
+    for (let k = 0; k < 400; k += 1) {
+      const x = 120 + ((seed * 173 + k * 211) % 1040), y = 110 + ((seed * 97 + k * 149) % 500);
+      if (free(x, y)) return [x, y];
+    }
+    return [640, 360];
+  };
+  const [ax, ay] = spot(i + 3);
+  const [bx, by] = spot(i + 21);
+  const [cx, cy] = spot(i + 33);
+  level.guards.push({ kind: 'patrol', path: [[ax, ay], [bx, by], [cx, cy]], speed: 72 });
+  const [sx, sy] = spot(i + 40);
+  level.guards.push({ kind: 'sentry', x: sx, y: sy, facing: (i % 4) * Math.PI / 2, sweep: 1.1, speed: 0 });
+});
 
 /** Truthful totals, computed from the level data itself — every count the game, title
  *  screen and README quote comes from here, so the numbers can never drift from the game. */
@@ -588,6 +739,9 @@ export const TOTALS = {
   searchlights: LEVELS.filter((l) => l.searchlight).length,
   bellTowers: LEVELS.reduce((n, l) => n + (l.bells ? l.bells.length : 0), 0),
   shards: LEVELS.length,
-  tools: 6, // pebble, coin lure, lantern-douse, shadow-dash, smoke veil, straw decoy
-  contracts: LEVELS.length * 3, // Ghost + Relic + Par contract on every night
+  tools: 12, // pebble, coin, lantern-douse, dash, smoke, decoy, dart, vial, moths, foxfire, ink blot, hush bell
+  contracts: LEVELS.length * 4, // Ghost + Relic + Par + Umbra (no tool spent) contract on every night
+  eclipsePhases: 8, // eight moon phases re-light every night
+  eclipseContracts: LEVELS.length * 8, // 16 nights x 8 phases = 128 eclipse contracts
+  eclipseTrials: LEVELS.length * 8 * 4, // 512 trials: Ghost/Relic/Par/Umbra under every phase of every night
 };

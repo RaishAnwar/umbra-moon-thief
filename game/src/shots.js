@@ -14,6 +14,62 @@ function settle(world, seconds, input = {}) {
 
 export function stageShot(name) {
 
+  if (name === 'play16') {
+    // Night XVI, the Umbral Throne — THE COVER: one glance reads the whole stealth loop.
+    // Cyan throne hall (anti-crowd vs gold/purple), fox veiled in grass bottom-left with
+    // halo, MOON SHARD labelled centre, EXIT · THRONE GATE top-right, cones + grass cover
+    // + walls, bell toll masking feet, counts banner in the HUD. Only 3 warden pills
+    // (owl/stalker/keeper) so the cover stays clean at contact-sheet size.
+    const world = new World(15);
+    world.time = 143.2;
+    world.player.x = 338; world.player.y = 462; world.player.facing = -0.5;
+    world.relics[0].taken = true; world.score = 500; world.nearMisses = 1;
+    for (const g of world.guards) g.tagged = false;
+    const pos = [[760,330,Math.PI],[640,225,Math.PI/2],[500,222,Math.PI/2],[800,470,-Math.PI/2],
+      [405,300,0.4],[905,300,Math.PI*0.9],[300,625,0],[1010,125,Math.PI],[1090,545,Math.PI],
+      [185,125,0.3],[640,212,Math.PI/2],[285,565,-0.6],[940,600,-Math.PI/2],[380,118,0],[1060,300,Math.PI],[520,640,0]];
+    world.guards.forEach((g,i)=>{ g.x=pos[i][0]; g.y=pos[i][1]; g.facing=pos[i][2]; });
+    world.guards[10].tagged = true; // shriek owl, top centre
+    world.guards[14].tagged = true; // glass-eye camera, right — never sleeps
+    world.guards[15].tagged = true; // bell-wraith, bottom — hears sneaking feet
+    world.guards[0].detection = 0.46; world.guards[0].mode = 'patrol';
+    world.guards[12].sleepLeft = 5; // nightshade dart at work, bottom right
+    world.smoke = { x: 470, y: 545, r: 92, left: 3.2 }; world.smokeLeft = 3;
+    world.decoy = { x: 905, y: 560, left: 7 }; world.decoysLeft = 2;
+    world.throwCoin(840, 420);
+    settle(world, 0.55, { dx: 0, dy: 0, sneak: true });
+    world.player.sneaking = true;
+    world.guards[10].x = 640; world.guards[10].y = 212; world.guards[10].facing = Math.PI/2;
+    world.say('Sixteen wardens, nine kinds. Bell tolls — run masked; the wraith hears even sneaking.', 9);
+    return { screen: 'play', world };
+  }
+
+
+  if (name === 'chase16') {
+    // Night XVI chase — the feel shot on the FINAL night, not an old one: red cone captain
+    // at ALARM 87%, near-miss banner, fox breaking for smoke, glass-eye sweeping above,
+    // wraith ring below. Same cyan hall as the cover so the pair reads as one game.
+    const world = new World(15);
+    world.time = 168.4;
+    world.player.x = 745; world.player.y = 392; world.player.facing = Math.PI;
+    world.shardTaken = true; world.relics[0].taken = true; world.score = 750;
+    world.detections = 1; world.alarms = 1;
+    for (const g of world.guards) g.tagged = false;
+    const pos = [[925,392,Math.PI],[640,225,Math.PI/2],[500,222,Math.PI/2],[800,540,-Math.PI/2],
+      [405,300,0.4],[905,300,Math.PI*0.9],[300,625,0],[1010,125,Math.PI],[1090,545,Math.PI],
+      [185,125,0.3],[640,212,Math.PI/2],[285,565,-0.6],[940,600,-Math.PI/2],[380,118,0],[640,120,Math.PI/2],[520,640,0]];
+    world.guards.forEach((g,i)=>{ g.x=pos[i][0]; g.y=pos[i][1]; g.facing=pos[i][2]; });
+    world.guards[0].detection = 1; world.guards[0].mode = 'chase'; world.guards[0].loseLeft = 2.6;
+    world.guards[15].tagged = true; // bell-wraith
+    world.smoke = { x: 560, y: 392, r: 104, left: 3.6 }; world.smokeLeft = 2;
+    settle(world, 0.3, { dx: -1, dy: 0, run: true });
+    world.guards[0].x = 925; world.guards[0].y = 392; world.guards[0].facing = Math.PI;
+    world.guards[0].mode = 'chase'; world.guards[0].detection = 1;
+    world.alarm = 0.87; world.nearMisses = 1; world.score = 1000;
+    world.say('NEAR MISS +250 — red cone chase at ALARM 87%! Break sight in the smoke veil.', 9);
+    return { screen: 'play', world };
+  }
+
   if (name === 'play12') {
     // Night XII, the Second Eclipse — the cover: twelve wardens of six kinds, a bell tolling
     // (feet masked), smoke veil and straw decoy spent, keeper and mirror stalker labelled.
@@ -55,7 +111,8 @@ export function stageShot(name) {
     world.smoke = { x: 612, y: 360, r: 104, left: 3.6 }; world.smokeLeft = 2;
     settle(world, 0.3, { dx: -1, dy: 0, run: true });
     world.guards[6].mode = 'chase'; world.guards[6].detection = 1; world.guards[6].facing = Math.PI;
-    world.say('SPOTTED — red cone chase! Break line of sight in the smoke veil.', 9);
+    world.alarm = 0.87; world.nearMisses = 1; world.score = 500;
+    world.say('NEAR MISS +250 — red cone chase at ALARM 87%! Break sight in the smoke veil.', 9);
     return { screen: 'play', world };
   }
   if (name === 'play8') {
@@ -156,7 +213,7 @@ export function stageShot(name) {
   }
   if (name === 'win') {
     // Night XII escaped unseen: shard, all three relic bells, under par — the S ghost seal, 36 contracts.
-    const world = new World(11);
+    const world = new World(15);
     world.time = 178.4;
     world.player.x = 1190; world.player.y = 150; world.player.facing = -Math.PI / 2;
     world.shardTaken = true;
@@ -170,7 +227,7 @@ export function stageShot(name) {
     world.messageLeft = 0;
     world.result = {
       time: 178.4, detections: 0, alarms: 1, relics: 3,
-      timeBonus: 93, ghostBonus: 750, score: 2593, rating: world.rating(),
+      timeBonus: 93, ghostBonus: 750, score: 2593, nearMisses: 2, rating: world.rating(),
     };
     return { screen: 'escaped', world };
   }
